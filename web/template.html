@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaFa 翻译器 · 人类语言 ⇄ FaFa / 玄书 v2</title>
+<meta name="description" content="FaFa（发发）语言网页版双向翻译器：离线规则引擎，不依赖 AI 模型；支持 v1 标准形式与 v2 玄书表层，9 大语种。">
+<style>
+  :root{
+    --paper:#f7f2e7; --paper2:#efe6d2; --ink:#221d17; --ink2:#5a5145;
+    --line:#d9cdb4; --seal:#b3261e; --seal2:#8f1d17; --jade:#2f6b5e;
+    --radius:14px; --shadow:0 10px 30px rgba(60,42,20,.08);
+    --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",SimSun,"Times New Roman",serif;
+    --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(179,38,30,.06), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(47,107,94,.06), transparent 60%),
+      var(--paper);
+    color:var(--ink); font-family:var(--sans); line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--seal); text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ===== 顶栏（sticky，不用 fixed） ===== */
+  .top{
+    position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:12px clamp(16px,4vw,48px);
+    background:rgba(247,242,231,.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .stamp{
+    width:42px; height:42px; flex:0 0 42px; border-radius:10px; display:grid; place-items:center;
+    background:var(--seal); color:#fff7ec; font-family:var(--serif); font-weight:900; font-size:22px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 4px 10px rgba(179,38,30,.25); letter-spacing:0;
+  }
+  .brand h1{margin:0; font-family:var(--serif); font-size:20px; letter-spacing:.5px; white-space:nowrap}
+  .brand .sub{margin:0; font-size:12px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  @media (max-width:680px){
+    .top{flex-wrap:wrap; gap:6px 12px; padding:10px 14px}
+    .brand .sub{white-space:normal}
+    .top nav{width:100%; justify-content:flex-start; gap:2px; overflow-x:auto}
+    .top nav a{padding:4px 8px}
+  }
+  .top nav{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+  .top nav a{
+    color:var(--ink2); font-size:13px; padding:6px 10px; border-radius:999px; border:1px solid transparent;
+  }
+  .top nav a:hover{color:var(--ink); background:var(--paper2); text-decoration:none}
+
+  main{max-width:1080px; margin:0 auto; padding:clamp(18px,3vw,36px) clamp(14px,3vw,28px) 8px}
+  .card{
+    background:rgba(255,252,245,.85); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:clamp(16px,2.4vw,26px); margin-bottom:22px;
+  }
+  .card h2{margin:0 0 4px; font-family:var(--serif); font-size:19px; letter-spacing:.3px}
+  .card .lead{margin:0 0 14px; color:var(--ink2); font-size:13px}
+
+  /* ===== 控制条 ===== */
+  .controls{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; margin-bottom:14px}
+  .ctl{display:flex; flex-direction:column; gap:4px; min-width:132px}
+  .ctl > span{font-size:12px; color:var(--ink2); letter-spacing:.4px}
+  select, textarea, button{font:inherit; color:inherit}
+  select{
+    appearance:none; background:var(--paper) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%235a5145'/></svg>") no-repeat right 10px center/10px 6px;
+    border:1px solid var(--line); border-radius:9px; padding:8px 30px 8px 10px; cursor:pointer; min-height:38px;
+  }
+  select:focus-visible, textarea:focus-visible, button:focus-visible{outline:2px solid rgba(179,38,30,.45); outline-offset:2px}
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--paper)}
+  .seg button{border:0; background:transparent; padding:8px 12px; cursor:pointer; font-size:13px; color:var(--ink2); min-height:38px}
+  .seg button.on{background:var(--ink); color:#fbf3e4}
+  .seg button:disabled{opacity:.45; cursor:not-allowed}
+  .spacer{flex:1 1 auto}
+  .badge{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--jade);
+    border:1px solid rgba(47,107,94,.35); background:rgba(47,107,94,.07); padding:5px 10px; border-radius:999px; white-space:nowrap;
+  }
+  .badge i{width:7px; height:7px; border-radius:50%; background:var(--jade); display:inline-block}
+
+  /* ===== 两栏 ===== */
+  .panes{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media (max-width:760px){ .panes{grid-template-columns:1fr} }
+  .pane{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:#fffdf8; overflow:hidden}
+  .pane-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 12px; background:linear-gradient(180deg, rgba(239,230,210,.85), rgba(239,230,210,.45));
+    border-bottom:1px solid var(--line); font-size:12px; color:var(--ink2); letter-spacing:.4px;
+  }
+  .pane-head b{color:var(--ink); font-weight:600; letter-spacing:1px}
+  #input{
+    width:100%; min-height:190px; resize:vertical; border:0; background:transparent; padding:14px 14px 10px;
+    font-size:17px; line-height:1.75; outline:none;
+  }
+  #output{
+    flex:1 1 auto; min-height:190px; padding:14px; font-size:19px; line-height:1.75; white-space:pre-wrap; word-break:break-word;
+    font-family:var(--serif); color:var(--ink);
+  }
+  #output:empty::before, #input:placeholder-shown{color:#a39782}
+  #output.empty{color:#a39782; font-family:var(--sans); font-size:14px}
+  .pane-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; border-top:1px dashed var(--line)}
+  .pane-foot .kbd{font-size:11px; color:var(--ink2)}
+  button.act{
+    border:1px solid var(--line); background:var(--paper); border-radius:9px; padding:7px 12px; cursor:pointer; font-size:13px; min-height:34px;
+  }
+  button.act:hover{background:var(--paper2)}
+  button.act.primary{background:var(--seal); border-color:var(--seal); color:#fff8ee}
+  button.act.primary:hover{background:var(--seal2)}
+  button.act.ok{border-color:var(--jade); color:var(--jade)}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .chips .lab{font-size:12px; color:var(--ink2); align-self:center; margin-right:2px}
+  .chip{
+    border:1px solid var(--line); background:var(--paper); border-radius:999px; padding:5px 12px;
+    font-size:12.5px; cursor:pointer; color:var(--ink); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+  }
+  .chip:hover{background:var(--paper2); border-color:#c8b893}
+  .note{margin:12px 0 0; font-size:12px; color:var(--ink2)}
+  .err{color:var(--seal)}
+
+  /* ===== 对照表 ===== */
+  .tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px}
+  table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:600px; background:#fffdf8}
+  th, td{padding:9px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+  th{background:var(--paper2); font-weight:600; font-size:12px; color:var(--ink2); letter-spacing:.5px; white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td code, .code{
+    font-family:var(--serif); font-size:15px; background:rgba(179,38,30,.05); border:1px solid rgba(179,38,30,.12);
+    padding:2px 7px; border-radius:6px; white-space:nowrap;
+  }
+  .v2code{font-family:var(--serif); font-size:15px; background:rgba(34,29,23,.05); border:1px solid rgba(34,29,23,.14); padding:2px 7px; border-radius:6px; white-space:nowrap}
+  .oplist{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0}
+  .op{
+    border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:13px; background:var(--paper); white-space:nowrap;
+  }
+  .op b{font-family:var(--serif); font-weight:700; margin-right:4px}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:760px){ .two{grid-template-columns:1fr} }
+  .about p{margin:8px 0; font-size:14px; color:#3b342b}
+  .about ul{margin:8px 0 0; padding-left:20px; font-size:14px; color:#3b342b}
+  .about li{margin:4px 0}
+  footer{max-width:1080px; margin:0 auto; padding:6px clamp(14px,3vw,28px) 34px; color:var(--ink2); font-size:12px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶栏 ===== -->
+<header class="top">
+  <div class="brand">
+    <span class="stamp" aria-hidden="true">发</span>
+    <div>
+      <h1>FaFa 翻译器</h1>
+      <p class="sub">人类语言 ⇄ FaFa · v1 标准 / v2 玄书 · 离线规则引擎</p>
+    </div>
+  </div>
+  <nav aria-label="页面导航">
+    <a href="#trans">翻译</a>
+    <a href="#table">对照</a>
+    <a href="#about">关于</a>
+    <a href="https://github.com/AI-ZH/fafa" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ===== View: 翻译器 ===== -->
+  <section id="trans" class="card">
+    <div class="controls">
+      <label class="ctl"><span>方向</span>
+        <select id="dir">
+          <option value="auto">自动判断</option>
+          <option value="encode">人类语言 → FaFa</option>
+          <option value="decode">FaFa → 人类语言</option>
+        </select>
+      </label>
+      <label class="ctl"><span id="langLabel">语言（编码源 / 译码目标）</span>
+        <select id="lang"></select>
+      </label>
+      <div class="ctl"><span id="scriptLabel">FaFa 输出表层</span>
+        <div class="seg" id="scriptSeg" role="group" aria-label="输出表层">
+          <button type="button" data-script="v1" class="on">v1 标准</button>
+          <button type="button" data-script="v2">v2 玄书</button>
+        </div>
+      </div>
+      <span class="spacer"></span>
+      <span class="badge" title="页面内 JS 规则引擎：短语表 + 受控词典，不发起任何网络请求"><i></i>离线规则引擎 · 不调用 AI 模型</span>
+    </div>
+
+    <div class="panes">
+      <div class="pane">
+        <div class="pane-head"><b>输入</b><span id="inHint">任意语言或 FaFa，自动识别方向</span></div>
+        <textarea id="input" placeholder="例如：猫在垫子上。　/　I love you.　/　🐱@垫　/　貓@氈" spellcheck="false" autocomplete="off" aria-label="输入文本"></textarea>
+        <div class="pane-foot">
+          <span class="kbd">支持多行，逐行转换</span>
+          <button type="button" class="act" id="clearBtn">清空</button>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><b>输出</b><span id="dirHint"></span></div>
+        <div id="output" class="empty" aria-live="polite">转换结果会显示在这里</div>
+        <div class="pane-foot">
+          <span class="kbd" id="outMeta"></span>
+          <button type="button" class="act primary" id="copyBtn">复制结果</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips" id="examples"><span class="lab">试一试：</span></div>
+    <p class="note">全部换算在本页浏览器内完成：官方样例短语表 + 受控词典逐词对译；词表外的内容以 <code>«…»</code>（玄书 <code>⟪…⟫</code>）原样保留，不猜译、不联网、不需要 API Key。</p>
+  </section>
+
+  <!-- ===== View: 样例对照 ===== -->
+  <section id="table" class="card">
+    <h2>官方样例对照 · v1 标准 / v2 玄书</h2>
+    <p class="lead">同一句 FaFa 是语言无关的语义表示；点击任意一行可填入上方翻译器。</p>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>#</th><th>v1 标准</th><th>v2 玄书</th><th>中文</th><th>English</th></tr></thead>
+        <tbody id="sampleRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== View: 关于 ===== -->
+  <section id="about" class="card about">
+    <h2>关于 FaFa 与这个网页</h2>
+    <div class="two">
+      <div>
+        <p><b>FaFa（发发）</b>是写给大语言模型的极简语义语言：文言的字 · emoji 的象 · 逻辑的符。模型零样本一看就懂，人类一眼难懂，极致简短。</p>
+        <p><b>v2「玄书」</b>是同语义内核的第二表层：把常见字换成冷僻玄字（我→朕、吾→卬、你/汝→爾、能→堪、不→毋、没有→冇…），把算符换成冷僻玄符（→↦、:∷、=≡…），并去掉全部 emoji。封书/解封都是确定性查表、机械可逆；不是加密。</p>
+        <ul>
+          <li>短语表：官方样例 <b id="statSamples"></b> 条 × 多语种自动编成，逐字往返</li>
+          <li>受控词典：<b id="statEntries"></b> 个概念 × <b id="statLangs"></b> 语种，最长匹配逐词对译</li>
+          <li>词表之外：<code>«…»</code> / <code>⟪…⟫</code> 原样保留，不臆造语义</li>
+          <li>与命令行 <code>fafa --engine rule</code> 同一套词典、样例与玄书表</li>
+        </ul>
+      </div>
+      <div>
+        <p style="font-size:13px;color:var(--ink2);margin-top:0">v1 → v2 玄符对照（未列出的 ¬ ∵ ∴ ∈ @ # ; … ( ) 不变）</p>
+        <div class="oplist" id="opMapList"></div>
+        <p style="font-size:13px;color:var(--ink2);margin-top:14px">命令行走查深度功能：</p>
+        <ul>
+          <li><code>fafa encode "…" --script v2</code> · <code>fafa seal</code> · <code>fafa unseal</code></li>
+          <li><code>fafa probe</code> 零样本探针（需自配模型 Key）</li>
+          <li>安装：<code>pip install "fafa-lang @ git+https://github.com/AI-ZH/fafa.git"</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>FaFa v__PKG_VERSION__ · 规范 v__SPEC_VERSION__ · MIT License · <a href="https://github.com/AI-ZH/fafa" target="_blank" rel="noopener">AI-ZH/fafa</a></span>
+  <span>静态单页 · 无后端 · 无外部依赖</span>
+</footer>
+
+<script>
+/* ============================================================
+ * 数据（由 scripts/build_web.py 从 fafa/ 的 Python 源自动注入，保证同步）
+ * ============================================================ */
+const D = /*__FAFA_DATA__*/null;
+
+/* ============================================================
+ * 基础工具
+ * ============================================================ */
+const HAS_OWN = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const PUNCT_RE = /[\p{P}]/u;
+const LOWER_LANGS = new Set(["en", "fr", "de", "es", "ru"]);
+const ALL_OPS = new Set([...D.opCharsV1, ...D.opCharsV2]);
+const V2_ONLY_OPS = new Set([...D.opCharsV2].filter(c => !"¬∵∴∈@#;…()".includes(c)));
+
+function normKey(lang, s) { return LOWER_LANGS.has(lang) ? s.toLowerCase() : s; }
+
+/* ---------------- 玄书 seal / unseal ---------------- */
+const XUAN_SEAL_ITEMS = [
+  ...D.xuan.charPairs.map(([k, v]) => [k, v]),
+  ...Object.entries(D.xuan.opMap).map(([k, v]) => [k, v]),
+  ...Object.entries(D.xuan.emojiMap).map(([k, v]) => [k, v]),
+];
+const XUAN_UNSEAL_ITEMS = [
+  ...D.xuan.charPairs.map(([k, v]) => [v, k]),
+  ...Object.entries(D.xuan.opMap).map(([k, v]) => [v, k]),
+  ...Object.entries(D.xuan.emojiMap).map(([k, v]) => [v, k]),
+  [D.xuan.sigilV2, D.xuan.sigilV1],
+];
+
+function buildXuanIndex(items) {
+  const idx = new Map();
+  for (const [k, v] of items) {
+    const first = Array.from(k)[0];
+    if (!idx.has(first)) idx.set(first, []);
+    idx.get(first).push([k, v]);
+  }
+  for (const lst of idx.values()) lst.sort((a, b) => Array.from(b[0]).length - Array.from(a[0]).length);
+  return idx;
+}
+const SEAL_IDX = buildXuanIndex(XUAN_SEAL_ITEMS);
+const UNSEAL_IDX = buildXuanIndex(XUAN_UNSEAL_ITEMS);
+
+function applyXuanIndex(text, idx) {
+  const cps = Array.from(text || "");
+  let out = "", i = 0;
+  const n = cps.length;
+  while (i < n) {
+    const lst = idx.get(cps[i]);
+    let hit = null;
+    if (lst) {
+      for (const [k, v] of lst) {
+        const kc = Array.from(k);
+        let ok = kc.length <= n - i;
+        if (ok) for (let j = 0; j < kc.length; j++) if (cps[i + j] !== kc[j]) { ok = false; break; }
+        if (ok) { hit = [kc.length, v]; break; }
+      }
+    }
+    if (hit) { out += hit[1]; i += hit[0]; } else { out += cps[i]; i++; }
+  }
+  return out;
+}
+function seal(text) { return applyXuanIndex(text, SEAL_IDX); }
+function unseal(text) { return applyXuanIndex(text, UNSEAL_IDX); }
+
+function looksLikeV2(text) {
+  if (!text) return false;
+  if (text.includes(D.xuan.sigilV2)) return true;
+  for (const ch of text) if (V2_ONLY_OPS.has(ch)) return true;
+  for (const [k, v] of D.xuan.charPairs) if (k !== v && text.includes(v)) return true;
+  for (const v of Object.values(D.xuan.emojiMap)) if (text.includes(v)) return true;
+  return false;
+}
+
+/* ---------------- 词典索引 ---------------- */
+const SURFACE = {}, DISPLAY = {}, POS_OF = {};
+for (const l of D.langs) { SURFACE[l] = Object.create(null); DISPLAY[l] = Object.create(null); }
+for (const [fa, pos, forms] of D.entries) {
+  if (!HAS_OWN(POS_OF, fa)) POS_OF[fa] = pos;
+  for (const l of Object.keys(forms)) {
+    if (!SURFACE[l]) continue;
+    const parts = forms[l].split("|").map(s => s.trim()).filter(Boolean);
+    if (!parts.length) continue;
+    for (const p of parts.slice().reverse()) SURFACE[l][normKey(l, p)] = fa;
+    if (!HAS_OWN(DISPLAY[l], fa)) DISPLAY[l][fa] = parts[0];
+  }
+}
+
+const OP_DISPLAY = D.opDisplay;
+const EN_POSSESSIVE = D.enPossessive;
+const FINAL_PUNCT = D.finalPunct;
+const EN_OBJ = { i: "me", he: "him", she: "her", we: "us", they: "them" };
+
+/* ---------------- 短语表 ---------------- */
+const OP_KEEP = new Set(Array.from("→←:∧∨¬?!∵∴↔=><∈@#~«»{}()|…↑↓;"));
+function hkey(s) {
+  s = (s || "").normalize("NFKC").toLowerCase();
+  let out = "";
+  for (const ch of s) { if (/\s/.test(ch)) continue; if (PUNCT_RE.test(ch)) continue; out += ch; }
+  return out;
+}
+function fkey(s) {
+  s = (s || "").normalize("NFKC").toLowerCase();
+  let out = "";
+  for (const ch of s) {
+    if (/\s/.test(ch)) continue;
+    if (PUNCT_RE.test(ch) && !OP_KEEP.has(ch)) continue;
+    out += ch;
+  }
+  return out;
+}
+const PHRASE_TO_FAFA = {}, FAFA_TO_PHRASE = {};
+for (const s of D.samples) {
+  const fa = s.fafa, fk = fkey(fa), fk2 = fkey(seal(fa));
+  const addF = (k, l, t) => {
+    if (!FAFA_TO_PHRASE[k]) FAFA_TO_PHRASE[k] = {};
+    if (!HAS_OWN(FAFA_TO_PHRASE[k], l)) FAFA_TO_PHRASE[k][l] = t;
+  };
+  for (const l of Object.keys(s)) {
+    if (l === "id" || l === "fafa") continue;
+    if (!PHRASE_TO_FAFA[l]) PHRASE_TO_FAFA[l] = {};
+    PHRASE_TO_FAFA[l][hkey(s[l])] = fa;
+    addF(fk, l, s[l]);
+    addF(fk2, l, s[l]);
+  }
+}
+
+/* ============================================================
+ * 语言检测
+ * ============================================================ */
+const HINTS = {
+  en: new Set(["the","a","an","is","are","am","was","were","you","and","of","to","i","my","it","this","that","what","where","how","not","will","please","with"]),
+  fr: new Set(["le","la","les","un","une","des","est","et","je","tu","il","elle","nous","vous","pas","dans","sur","avec","ce","qui","que","pour"]),
+  de: new Set(["der","die","das","ein","eine","ist","sind","und","ich","du","er","sie","nicht","mit","auf","zu","im","am","wer","wie","wo","bitte"]),
+  es: new Set(["el","la","los","las","un","una","es","son","y","yo","tú","él","ella","que","en","por","para","con","sobre","no","cómo","dónde","qué"]),
+};
+const WORD_SETS = {};
+for (const l of ["en", "fr", "de", "es"]) {
+  const st = new Set();
+  for (const k of Object.keys(SURFACE[l])) if (Array.from(k).length > 1 && !k.includes(" ")) st.add(k);
+  for (const w of HINTS[l]) st.add(w);
+  WORD_SETS[l] = st;
+}
+function detectLang(text) {
+  const s = text || "";
+  for (const ch of s) {
+    const o = ch.codePointAt(0);
+    if (o >= 0x3040 && o <= 0x30FF) return "ja";
+    if ((o >= 0xAC00 && o <= 0xD7A3) || (o >= 0x1100 && o <= 0x11FF)) return "ko";
+    if (o >= 0x0400 && o <= 0x04FF) return "ru";
+    if (o >= 0x0600 && o <= 0x06FF) return "ar";
+  }
+  for (const ch of s) { const o = ch.codePointAt(0); if (o >= 0x4E00 && o <= 0x9FFF) return "zh"; }
+  const words = s.toLowerCase().match(/[a-zA-ZÀ-ÿ']+/g) || [];
+  if (!words.length) return "en";
+  const order = ["en", "fr", "de", "es"];
+  let best = "en", bestScore = 0;
+  for (const l of order) {
+    let sc = 0;
+    for (const w of words) if (WORD_SETS[l].has(w)) sc++;
+    if (sc > bestScore) { bestScore = sc; best = l; }
+  }
+  return bestScore > 0 ? best : "en";
+}
+
+/* ============================================================
+ * 编码：人类语言 → FaFa（对照 fafa/rulemt.py）
+ * ============================================================ */
+const DIGITS = { "零":0,"〇":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+function cnInt(s) {
+  if (!s) return null;
+  const arr = Array.from(s);
+  if (arr.every(c => HAS_OWN(DIGITS, c))) {
+    let t = "";
+    for (const c of arr) t += DIGITS[c];
+    return parseInt(t, 10);
+  }
+  if (s.split("十").length === 2) {
+    const [a, b] = s.split("十");
+    let tens = 1;
+    if (a) { if (!HAS_OWN(DIGITS, a)) return null; tens = DIGITS[a]; }
+    let ones = 0;
+    if (b) { if (!HAS_OWN(DIGITS, b)) return null; ones = DIGITS[b]; }
+    return tens * 10 + ones;
+  }
+  return null;
+}
+
+const ZH_TIME_RE = /(上午|早上|早晨|凌晨|中午|下午|傍晚|晚上|今晚|明晚|昨晚)?\s*(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*[点點时時](半|[零〇一二两三四五六七八九十\d]{1,3}分?)?/g;
+const EN_TIME_RE = /\b(\d{1,2})\s*(?::\s*(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/gi;
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+function zhTimeSub(m, mod, hh, mm) {
+  mod = mod || ""; mm = mm || "";
+  const h0 = /^\d+$/.test(hh) ? parseInt(hh, 10) : cnInt(hh);
+  if (h0 === null) return m;
+  let h = h0;
+  if (["下午","傍晚","晚上","今晚","明晚","昨晚"].includes(mod) && h < 12) h += 12;
+  let mi = 0;
+  if (mm === "半") mi = 30;
+  else if (mm) {
+    const mm2 = mm.replace(/分$/, "");
+    mi = /^\d+$/.test(mm2) ? parseInt(mm2, 10) : (cnInt(mm2) || 0);
+  }
+  return mi ? `${h}h${pad2(mi)}` : String(h);
+}
+function enTimeSub(m, hh, mm, tag) {
+  let h = parseInt(hh, 10), mi = parseInt(mm || 0, 10);
+  const t = tag.replace(/\./g, "").toLowerCase();
+  if (t === "pm" && h < 12) h += 12;
+  if (t === "am" && h === 12) h = 0;
+  return mi ? `${h}h${pad2(mi)}` : String(h);
+}
+function zhPrepare(text) {
+  let s = text.replace(ZH_TIME_RE, zhTimeSub);
+  s = s.replace(/[零〇一二两三四五六七八九十]{1,3}/g, m => { const v = cnInt(m); return v !== null ? String(v) : m; });
+  return s;
+}
+
+const EN_CONTRACTIONS = [
+  [/\bcan'?t\b|\bcannot\b/g, " can not "],
+  [/\bwon'?t\b/g, " will not "],
+  [/\b(?:don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t|weren'?t|haven'?t|hasn'?t|hadn'?t|mustn'?t|needn'?t|shan'?t|wouldn'?t|shouldn'?t|couldn'?t)\b/g, " not "],
+  [/\bn'?t\b/g, " not"],
+  [/'ll\b/g, " will"],
+  [/'re\b/g, " are"],
+  [/'ve\b/g, " have"],
+  [/'m\b/g, " am"],
+  [/'s\b/g, " : "],
+  [/'d\b/g, " would"],
+];
+const EN_IS = new Set(["is","am","are","was","were","be","been","being"]);
+const EN_PREPS = new Set(["on","in","at","to","of","under","near","with","for"]);
+const FR_ELIDE = [["j'","je "],["n'","ne "],["l'","le "],["d'","de "],["qu'","que "],["t'",""],["m'",""],["s'",""],["c'","ce "]];
+const STOP = {
+  zh: new Set(),
+  en: new Set(["a","an","the","to","do","does","did","there","here"]),
+  fr: new Set(["je","tu","il","elle","nous","vous","ils","elles","le","la","les","un","une","des","ne","se","ce","que","qui","on"]),
+  de: new Set(["der","die","das","den","dem","des","ein","eine","einen","einem","einer","es","man","zu","im","am","zum","zur"]),
+  es: new Set(["el","la","los","las","un","una","unos","unas","lo","de","que","se","le","les","y","e"]),
+  pt: new Set(["o","a","os","as","um","uma","de","do","da","que","e"]),
+  it: new Set(["il","lo","la","i","gli","le","un","una","di","che","e"]),
+  ja: new Set(Array.from("がをはへねよさ")),
+};
+const KO_JOSA = ["에서","에게","까지","부터","으로","한테","보다","처럼","이","가","은","는","을","를","에","의","도","와","과","로","만","요","다","고","며","서","나","지만","게"];
+
+function maxKeyLen(d) { let m = 1; for (const k of Object.keys(d)) { const L = Array.from(k).length; if (L > m) m = L; } return m; }
+const SURF_MAXLEN = {};
+for (const l of D.langs) SURF_MAXLEN[l] = maxKeyLen(SURFACE[l]);
+
+function lookupLongest(cps, i, d, maxlen) {
+  for (let L = Math.min(maxlen, cps.length - i); L >= 1; L--) {
+    const piece = cps.slice(i, i + L).join("");
+    if (!piece.trim()) continue;
+    if (HAS_OWN(d, piece)) return [d[piece], L];
+  }
+  return null;
+}
+
+function encodeCjkLike(text, lang) {
+  const d = SURFACE[lang];
+  const maxlen = SURF_MAXLEN[lang] || 1;
+  const cps = Array.from(text);
+  const out = [];
+  let unk = [];
+  const flushUnk = () => {
+    if (unk.length) {
+      const piece = unk.join("").trim();
+      if (piece) out.push("«" + piece + "»");
+      unk = [];
+    }
+  };
+  let i = 0; const n = cps.length;
+  while (i < n) {
+    const ch = cps[i];
+    if (/\s/.test(ch)) { flushUnk(); i++; continue; }
+    if (/[0-9]/.test(ch)) {
+      flushUnk();
+      let j = i, buf = "";
+      while (j < n && (/[0-9]/.test(cps[j]) || ((cps[j] === ":" || cps[j] === "：") && j + 1 < n && /[0-9]/.test(cps[j + 1])))) { buf += cps[j]; j++; }
+      out.push(buf.replace(/：/g, ":"));
+      i = j; continue;
+    }
+    if (ch === "«" || ch === "»") { flushUnk(); out.push(ch); i++; continue; }
+    if (ch === "?" || ch === "？") { flushUnk(); out.push("?"); i++; continue; }
+    if (ch === "!" || ch === "！") { flushUnk(); out.push("!"); i++; continue; }
+    if ("。，、；：,.;:()（）“”\"‘’…—-".includes(ch)) { flushUnk(); i++; continue; }
+    if (lang === "zh" && "个位次件张只条本杯些".includes(ch)) { i++; continue; }
+    if (lang === "zh" && "着了吗呢吧啊呀嘛哦哈得".includes(ch)) { if (ch === "吗") { flushUnk(); out.push("?"); } i++; continue; }
+    if (lang === "zh" && ch === "的") { flushUnk(); out.push(":"); i++; continue; }
+    if (lang === "zh" && "上里中下".includes(ch) && out.length && out[out.length - 1] === "@") { i++; continue; }
+    if (lang === "ja" && STOP.ja.has(ch)) { i++; continue; }
+    const hit = lookupLongest(cps, i, d, maxlen);
+    if (hit) {
+      let fa = hit[0], L = hit[1];
+      const piece = cps.slice(i, i + L).join("");
+      if (lang === "zh" && piece === "会") {
+        const prev = out.length ? out[out.length - 1] : "";
+        if (prev !== "开" && prev !== "闭" && !/^\d+$/.test(prev)) fa = "将";
+      }
+      flushUnk();
+      out.push(fa);
+      i += L; continue;
+    }
+    unk.push(ch); i++;
+  }
+  flushUnk();
+  return out;
+}
+
+function stemEn(w, d) {
+  const cands = [];
+  if (w.endsWith("ies") && w.length > 3) cands.push(w.slice(0, -3) + "y");
+  if (w.endsWith("es") && w.length > 2) { cands.push(w.slice(0, -2)); cands.push(w.slice(0, -1)); }
+  if (w.endsWith("s") && w.length > 1) cands.push(w.slice(0, -1));
+  if (w.endsWith("ing") && w.length > 3) {
+    const base = w.slice(0, -3);
+    cands.push(base); cands.push(base + "e");
+    if (base.length > 2 && base[base.length - 1] === base[base.length - 2]) cands.push(base.slice(0, -1));
+  }
+  if (w.endsWith("ed") && w.length > 2) {
+    const base = w.slice(0, -2);
+    cands.push(base); cands.push(base + "e"); cands.push(w.slice(0, -1));
+  }
+  for (const c of cands) if (HAS_OWN(d, c)) return d[c];
+  return null;
+}
+
+function encodeSpaced(text, lang) {
+  const d = SURFACE[lang];
+  let s = text.toLowerCase();
+  if (lang === "en") {
+    s = s.replace(/’/g, "'");
+    for (const [pat, rep] of EN_CONTRACTIONS) s = s.replace(pat, rep);
+  }
+  if (lang === "fr") {
+    s = s.replace(/’/g, "'");
+    for (const [a, b] of FR_ELIDE) s = s.split(a).join(b);
+  }
+  if (lang === "ar") s = s.replace(/[\u064B-\u0652]/g, "");
+  s = s.replace(/[«»"“”‘’()（）\[\]]/g, " ");
+
+  const rawTokens = s.match(/[^\s,.;:!?¿¡،؛。？！]+|[?؟!！]/g) || [];
+  const stop = STOP[lang] || new Set();
+
+  const multi = {};
+  let maxWords = 1;
+  for (const k of Object.keys(d)) {
+    if (k.includes(" ")) { multi[k] = d[k]; const w = k.split(" ").length; if (w > maxWords) maxWords = w; }
+  }
+
+  const out = [];
+  let i = 0; const n = rawTokens.length;
+  while (i < n) {
+    const tok = rawTokens[i];
+    if (tok === "?" || tok === "؟") { out.push("?"); i++; continue; }
+    if (tok === "!" || tok === "！") { out.push("!"); i++; continue; }
+    let matched = false;
+    if (Object.keys(multi).length) {
+      for (let wcnt = Math.min(maxWords, n - i); wcnt >= 2; wcnt--) {
+        const phrase = rawTokens.slice(i, i + wcnt).join(" ");
+        if (HAS_OWN(multi, phrase)) { out.push(multi[phrase]); i += wcnt; matched = true; break; }
+      }
+    }
+    if (matched) continue;
+    if (lang === "en" && EN_IS.has(tok)) {
+      const nxt = i + 1 < n ? rawTokens[i + 1] : "";
+      if (!nxt || EN_PREPS.has(nxt) || nxt.endsWith("ing") || stop.has(nxt)) { i++; continue; }
+      out.push("\x00IS"); i++; continue;
+    }
+    if (stop.has(tok)) { i++; continue; }
+    if (tok === "of") { out.push(":"); i++; continue; }
+    if (HAS_OWN(d, tok)) { out.push(d[tok]); i++; continue; }
+    if (lang === "en") { const st = stemEn(tok, d); if (st) { out.push(st); i++; continue; } }
+    if (lang === "ko") {
+      let done = false;
+      for (const j of KO_JOSA) {
+        if (tok.endsWith(j) && tok.length > j.length) {
+          const base = tok.slice(0, -j.length);
+          if (HAS_OWN(d, base)) { out.push(d[base]); done = true; break; }
+          if (HAS_OWN(d, base + "다")) { out.push(d[base + "다"]); done = true; break; }
+        }
+      }
+      if (done) { i++; continue; }
+    }
+    if (lang === "ar") {
+      const t2 = tok;
+      if (t2.startsWith("ال") && HAS_OWN(d, t2.slice(2))) { out.push(d[t2.slice(2)]); i++; continue; }
+      if (t2.startsWith("و") && t2.length > 2 && HAS_OWN(d, t2.slice(1))) { out.push("∧"); out.push(d[t2.slice(1)]); i++; continue; }
+      if (t2.startsWith("و") && t2.length > 2 && t2.slice(1).startsWith("ال") && HAS_OWN(d, t2.slice(3))) { out.push("∧"); out.push(d[t2.slice(3)]); i++; continue; }
+    }
+    out.push("«" + tok + "»");
+    i++;
+  }
+
+  const res = [];
+  for (let k = 0; k < out.length; k++) {
+    const t = out[k];
+    if (t === "\x00IS") {
+      const nxt = out.slice(k + 1).find(x => x !== "»" && x !== "«");
+      if (nxt === undefined || nxt === "?" || nxt === "!" || nxt === "¬") continue;
+      res.push(POS_OF[nxt] === "adj" ? "=" : ":");
+    } else res.push(t);
+  }
+  return res;
+}
+
+const ABBRS = ["p.m.", "a.m.", "P.M.", "A.M.", "e.g.", "i.e."];
+const SENT_SPLIT_RE = /([。！？!?]+|\.(?=\s|$))/;
+function splitSentences(text) {
+  let norm = text.trim();
+  for (const abbr of ABBRS) norm = norm.split(abbr).join(abbr.replace(/\./g, "\u2024"));
+  const parts = norm.split(SENT_SPLIT_RE);
+  const out = [];
+  let i = 0;
+  while (i < parts.length) {
+    const body = (parts[i] || "").replace(/\u2024/g, ".");
+    const punct = parts[i + 1] || "";
+    i += 2;
+    if (body.trim()) {
+      let p = "";
+      if (/[?？¿]/.test(punct)) p = "?";
+      else if (/[!！]/.test(punct)) p = "!";
+      out.push([body.trim(), p]);
+    }
+  }
+  if (!out.length) out.push([text.trim(), ""]);
+  return out;
+}
+
+function clockSub(m, hh, mm) {
+  const h = parseInt(hh, 10), mi = parseInt(mm, 10);
+  return mi ? `${h}h${pad2(mi)}` : String(h);
+}
+
+function encode(text, lang) {
+  const src = (text || "").trim();
+  if (!src) throw new Error("待转写文本为空");
+  if (!lang || lang === "auto") lang = detectLang(src);
+  const sentences = [];
+  for (const [body0, punct] of splitSentences(src)) {
+    const pb = PHRASE_TO_FAFA[lang] || {};
+    const hk = hkey(body0);
+    let hit = HAS_OWN(pb, hk) ? pb[hk] : null;
+    if (hit) {
+      if (punct && hit.slice(-1) !== punct) hit = hit + punct;
+      sentences.push(hit);
+      continue;
+    }
+    let body = body0;
+    if (lang === "en") body = body.replace(EN_TIME_RE, enTimeSub);
+    body = body.replace(/(?<!\d)(\d{1,2})[:：](\d{2})(?!\d)/g, clockSub);
+    let tokens;
+    if (lang === "zh") tokens = encodeCjkLike(zhPrepare(body), "zh");
+    else if (lang === "ja") tokens = encodeCjkLike(body, "ja");
+    else tokens = encodeSpaced(body, lang);
+    if (punct) tokens = tokens.concat([punct]);
+    sentences.push(tokens.filter(t => t).join(" "));
+  }
+  return sentences.filter(s => s).join(" ");
+}
+
+/* ============================================================
+ * 译码：FaFa → 人类语言（对照 fafa/rulemt.py）
+ * ============================================================ */
+const VOCAB = new Set();
+for (const [fa] of D.entries) if (Array.from(fa).length <= 3) VOCAB.add(fa);
+
+function lexFafa(text) {
+  const cps = Array.from((text || "").trim());
+  let start = 0;
+  if (cps[0] === D.xuan.sigilV1 || cps[0] === D.xuan.sigilV2) start = 1;
+  let i = start;
+  while (i < cps.length && /\s/.test(cps[i])) i++;
+  const out = [];
+  const n = cps.length;
+  while (i < n) {
+    const ch = cps[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === "«") {
+      let j = i + 1, buf = "";
+      while (j < n && cps[j] !== "»") { buf += cps[j]; j++; }
+      if (j >= n) { out.push(buf); break; }
+      out.push(buf); i = j + 1; continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i, buf = "";
+      while (j < n && (/[0-9]/.test(cps[j]) || (cps[j] === ":" && j + 1 < n && /[0-9]/.test(cps[j + 1])))) { buf += cps[j]; j++; }
+      out.push(buf); i = j; continue;
+    }
+    if (/[A-Za-z]/.test(ch)) {
+      let j = i, buf = "";
+      while (j < n && /[A-Za-z0-9\-_.]/.test(cps[j])) { buf += cps[j]; j++; }
+      out.push(buf); i = j; continue;
+    }
+    if (ALL_OPS.has(ch)) { out.push(ch); i++; continue; }
+    if (ch.codePointAt(0) >= 0x1F000) { out.push(ch); i++; continue; }
+    let hit = null;
+    for (let L = Math.min(3, n - i); L >= 1; L--) {
+      const piece = cps.slice(i, i + L).join("");
+      if (VOCAB.has(piece)) { hit = piece; break; }
+    }
+    if (hit) { out.push(hit); i += Array.from(hit).length; } else { out.push(ch); i++; }
+  }
+  return out;
+}
+
+function ph(tok, lang) {
+  if (HAS_OWN(OP_DISPLAY, tok)) {
+    const m = OP_DISPLAY[tok];
+    return HAS_OWN(m, lang) ? m[lang] : (HAS_OWN(m, "en") ? m.en : tok);
+  }
+  const w = DISPLAY[lang] ? DISPLAY[lang][tok] : undefined;
+  if (w !== undefined) return w;
+  const en = DISPLAY.en[tok];
+  return en !== undefined ? en : tok;
+}
+
+function decodeGloss(tokens, lang) {
+  const compact = lang === "zh";
+  const out = [];
+  const n = tokens.length;
+  for (let i = 0; i < n; i++) {
+    const tok = tokens[i];
+    const nxt = i + 1 < n ? tokens[i + 1] : "";
+    const nxt2 = i + 2 < n ? tokens[i + 2] : "";
+    if (lang === "en" && HAS_OWN(EN_POSSESSIVE, tok) && nxt === ":" && POS_OF[nxt2] === "n") {
+      out.push(EN_POSSESSIVE[tok]); i++; continue;
+    }
+    if (tok === "→") continue;
+    if (tok === ":") {
+      if (lang === "en") out.push(POS_OF[nxt] === "adj" ? "is" : "of");
+      else if (lang === "zh") out.push(POS_OF[nxt] === "adj" ? "是" : "的");
+      else out.push(ph(tok, lang));
+      continue;
+    }
+    if (tok === "=") { out.push(lang === "zh" ? "是" : ph(tok, lang)); continue; }
+    if (tok === "?" || tok === "!") {
+      const mark = ph(tok, lang);
+      if (compact) out.push(mark);
+      else { if (out.length) out[out.length - 1] = out[out.length - 1] + mark; else out.push(mark); }
+      continue;
+    }
+    let w = ph(tok, lang);
+    if (w) {
+      if (lang === "en" && HAS_OWN(EN_POSSESSIVE, tok) && i > 0 && POS_OF[tokens[i - 1]] === "v") {
+        const low = w.toLowerCase();
+        if (HAS_OWN(EN_OBJ, low)) w = EN_OBJ[low];
+      }
+      out.push(w);
+    }
+  }
+  let text;
+  if (compact) text = out.join("");
+  else {
+    text = out.join(" ").replace(/\s+/g, " ").trim();
+    text = text.replace(/\bi\b/g, "I");
+    if (text) text = text[0].toUpperCase() + text.slice(1);
+  }
+  if (text && !".!?。！？؟".includes(text.slice(-1))) text += (FINAL_PUNCT[lang] || ".");
+  return text;
+}
+
+function decode(fafaText, lang) {
+  const raw = (fafaText || "").trim();
+  const src = looksLikeV2(raw) ? unseal(raw) : raw;
+  if (!src) throw new Error("待译码的 FaFa 文本为空");
+  if (!D.langs.includes(lang) && lang !== "pt" && lang !== "it") lang = "zh";
+  const table = FAFA_TO_PHRASE[fkey(raw)] || FAFA_TO_PHRASE[fkey(src)];
+  if (table) {
+    if (HAS_OWN(table, lang)) return table[lang];
+    if (HAS_OWN(table, "zh")) return table.zh;
+    if (HAS_OWN(table, "en")) return table.en;
+  }
+  return decodeGloss(lexFafa(src), lang);
+}
+
+/* ---------------- FaFa 形态判断（用于自动方向） ---------------- */
+const PAIR_OPEN = { "«": "»", "{": "}", "(": ")", "⟪": "⟫", "⟦": "⟧" };
+const PAIR_CLOSE = { "»": "«", "}": "{", ")": "(", "⟫": "⟪", "⟧": "⟦" };
+function looksLikeFafa(text) {
+  const s = (text || "").trim();
+  if (!s) return false;
+  if (s[0] === D.xuan.sigilV1 || s[0] === D.xuan.sigilV2) return true;
+  let hasOp = false, hasEmoji = false;
+  for (const ch of s) {
+    if (ALL_OPS.has(ch)) hasOp = true;
+    if (ch.codePointAt(0) >= 0x1F000) hasEmoji = true;
+  }
+  if (!(hasOp || hasEmoji)) return false;
+  const stack = [];
+  for (const ch of s) {
+    if (HAS_OWN(PAIR_OPEN, ch)) stack.push(ch);
+    else if (HAS_OWN(PAIR_CLOSE, ch)) {
+      if (!stack.length || stack[stack.length - 1] !== PAIR_CLOSE[ch]) return false;
+      stack.pop();
+    }
+  }
+  return stack.length === 0;
+}
+
+/* ---------------- 对外统一入口（多行） ---------------- */
+function translateText(input, opts) {
+  const lines = (input || "").replace(/\r\n/g, "\n").split("\n");
+  const results = [];
+  let detLen = 0, dirs = new Set(), langsSeen = new Set();
+  for (const line of lines) {
+    const s = line.trim();
+    if (!s) { results.push(""); continue; }
+    let dir = opts.dir;
+    if (dir === "auto") dir = looksLikeFafa(s) ? "decode" : "encode";
+    dirs.add(dir);
+    try {
+      if (dir === "decode") {
+        const target = (!opts.lang || opts.lang === "auto") ? "zh" : opts.lang;
+        results.push(decode(s, target));
+        langsSeen.add(target);
+      } else {
+        let out = encode(s, opts.lang || "auto");
+        const src = (!opts.lang || opts.lang === "auto") ? detectLang(s) : opts.lang;
+        langsSeen.add(src);
+        if (opts.script === "v2") out = seal(out);
+        results.push(out);
+        detLen += out.length;
+      }
+    } catch (e) {
+      results.push("⚠ " + e.message);
+    }
+  }
+  return { text: results.join("\n"), dirs, langsSeen };
+}
+
+/* ============================================================
+ * 页面交互
+ * ============================================================ */
+const LANG_NAMES = { zh:"中文", en:"English", ja:"日本語", ko:"한국어", fr:"Français", de:"Deutsch", es:"Español", ru:"Русский", ar:"العربية", pt:"Português", it:"Italiano" };
+const $ = id => document.getElementById(id);
+const state = { lang: "auto", script: "v1", dir: "auto" };
+let lastOut = "";
+
+function fillLangSelect() {
+  const sel = $("lang");
+  const auto = document.createElement("option");
+  auto.value = "auto"; auto.textContent = "自动识别（推荐）";
+  sel.appendChild(auto);
+  for (const l of D.langs) {
+    const o = document.createElement("option");
+    o.value = l; o.textContent = `${LANG_NAMES[l] || l} · ${l}`;
+    sel.appendChild(o);
+  }
+  for (const l of ["pt", "it"]) {
+    const o = document.createElement("option");
+    o.value = l; o.textContent = `${LANG_NAMES[l] || l} · ${l}（仅样例）`;
+    sel.appendChild(o);
+  }
+}
+
+function updateHints(dir, dirs, langsObj) {
+  const dirHint = $("dirHint"), inHint = $("inHint");
+  if (!dirs.size) { dirHint.textContent = ""; inHint.textContent = "任意语言或 FaFa，自动识别方向"; return; }
+  const parts = [];
+  for (const d of dirs) {
+    if (d === "decode") {
+      const tgts = [...langsObj.langsSeen].map(l => LANG_NAMES[l] || l).join(" / ");
+      parts.push(`译码 → ${tgts || "中文"}`);
+    } else {
+      const srcs = [...langsObj.langsSeen].map(l => LANG_NAMES[l] || l).join(" / ");
+      parts.push(`编码 ${srcs} → FaFa${state.script === "v2" ? "·玄书" : "·标准"}`);
+    }
+  }
+  dirHint.textContent = parts.join(" ｜ ");
+  inHint.textContent = dirs.has("decode") ? "检测到 FaFa，自动反封印并译码" : "检测到人类语言，自动识别语种并编码";
+}
+
+function run() {
+  const raw = $("input").value;
+  const out = $("output");
+  if (!raw.trim()) {
+    lastOut = "";
+    out.textContent = "转换结果会显示在这里";
+    out.classList.add("empty");
+    $("dirHint").textContent = "";
+    $("outMeta").textContent = "";
+    $("inHint").textContent = "任意语言或 FaFa，自动识别方向";
+    return;
+  }
+  const r = translateText(raw, state);
+  lastOut = r.text;
+  out.textContent = r.text;
+  out.classList.remove("empty");
+  updateHints(state.dir, r.dirs, r);
+  const lines = raw.split("\n").filter(x => x.trim()).length;
+  $("outMeta").textContent = `${lines} 行 · ${lastOut.replace(/\s/g, "").length} 个字符`;
+}
+
+function setDir(d) {
+  state.dir = d;
+  $("dir").value = d;
+  const decoding = d === "decode";
+  $("scriptSeg").querySelectorAll("button").forEach(b => { b.disabled = decoding; });
+  $("scriptLabel").style.opacity = decoding ? ".45" : "1";
+  $("langLabel").textContent = decoding ? "译码目标语言" : (d === "encode" ? "源语言" : "语言（编码源 / 译码目标）");
+  run();
+}
+
+function bind() {
+  fillLangSelect();
+  const input = $("input");
+  input.addEventListener("input", run);
+  $("lang").addEventListener("change", e => { state.lang = e.target.value; run(); });
+  $("dir").addEventListener("change", e => setDir(e.target.value));
+  $("scriptSeg").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-script]");
+    if (!btn || btn.disabled) return;
+    state.script = btn.dataset.script;
+    $("scriptSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === btn));
+    run();
+  });
+  $("clearBtn").addEventListener("click", () => { input.value = ""; run(); input.focus(); });
+  $("copyBtn").addEventListener("click", async () => {
+    if (!lastOut) return;
+    const btn = $("copyBtn");
+    try {
+      await navigator.clipboard.writeText(lastOut);
+      btn.textContent = "已复制 ✓"; btn.classList.add("ok");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = lastOut; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); btn.textContent = "已复制 ✓"; btn.classList.add("ok"); }
+      catch (e2) { btn.textContent = "复制失败"; }
+      document.body.removeChild(ta);
+    }
+    setTimeout(() => { btn.textContent = "复制结果"; btn.classList.remove("ok"); }, 1600);
+  });
+  input.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); }
+  });
+}
+
+/* ---------------- 示例与表格 ---------------- */
+function renderExamples() {
+  const box = $("examples");
+  const picks = [
+    { label: "猫在垫子上。", text: "猫在垫子上。", lang: "auto", dir: "auto" },
+    { label: "I love you.", text: "I love you.", lang: "auto", dir: "auto" },
+    { label: "今天下午三点…（会议）", text: "今天下午三点，我们在会议室讨论新项目的进度。", lang: "auto", dir: "auto" },
+    { label: "请发报告（英文）", text: "Please send me the report before Friday.", lang: "auto", dir: "auto" },
+    { label: "🐱@垫（译码）", text: "🐱@垫", lang: "en", dir: "decode" },
+    { label: "卬↦慕↦爾（玄书译码）", text: "卬↦慕↦爾", lang: "zh", dir: "decode" },
+    { label: "我明天去北京开会。（词典通路）", text: "我明天去北京开会。", lang: "auto", dir: "auto" },
+  ];
+  for (const p of picks) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = p.label;
+    b.addEventListener("click", () => {
+      $("input").value = p.text;
+      state.lang = p.lang; $("lang").value = p.lang;
+      setDir(p.dir);
+      $("input").focus();
+    });
+    box.appendChild(b);
+  }
+}
+
+function renderTable() {
+  const tbody = $("sampleRows");
+  for (let i = 0; i < D.samples.length; i++) {
+    const s = D.samples[i];
+    const tr = document.createElement("tr");
+    const cells = [];
+    const idx = document.createElement("td"); idx.textContent = String(i + 1); cells.push(idx);
+    const c1 = document.createElement("td");
+    const code1 = document.createElement("span"); code1.className = "code"; code1.textContent = s.fafa; c1.appendChild(code1); cells.push(c1);
+    const c2 = document.createElement("td");
+    const code2 = document.createElement("span"); code2.className = "v2code"; code2.textContent = seal(s.fafa); c2.appendChild(code2); cells.push(c2);
+    for (const key of ["zh", "en"]) {
+      const td = document.createElement("td");
+      const sp = document.createElement("span"); sp.textContent = s[key] || ""; td.appendChild(sp); cells.push(td);
+    }
+    for (const c of cells) tr.appendChild(c);
+    tr.style.cursor = "pointer";
+    tr.title = "点击填入翻译器";
+    tr.addEventListener("click", () => {
+      $("input").value = s.zh;
+      state.lang = "zh"; $("lang").value = "zh";
+      setDir("auto");
+      document.getElementById("trans").scrollIntoView({ behavior: "smooth" });
+    });
+    tbody.appendChild(tr);
+  }
+}
+
+function renderOps() {
+  const box = $("opMapList");
+  for (const [k, v] of Object.entries(D.xuan.opMap)) {
+    const sp = document.createElement("span");
+    sp.className = "op";
+    const b = document.createElement("b"); b.textContent = k;
+    sp.appendChild(b);
+    const mid = document.createElement("span");
+    mid.textContent = " ⇒ " + v;
+    mid.style.color = "var(--ink2)";
+    sp.appendChild(mid);
+    box.appendChild(sp);
+  }
+}
+
+function boot() {
+  if (!D) return;
+  $("statSamples").textContent = String(D.samples.length);
+  $("statEntries").textContent = String(D.entries.length);
+  $("statLangs").textContent = String(D.langs.length);
+  bind();
+  renderExamples();
+  renderTable();
+  renderOps();
+  run();
+}
+if (typeof document !== "undefined") boot();
+/* 供 Node 测试（tests/web_parity.mjs）导出；浏览器中无 module，不受影响 */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { encode, decode, seal, unseal, looksLikeFafa, detectLang, looksLikeV2, translateText, D };
+}
+</script>
+</body>
+</html>

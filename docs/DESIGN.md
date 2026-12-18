@@ -175,3 +175,16 @@ v1 的语义内核（字/象/符 + 26 算符 + R1–R10）已经满足「LLM 零
 - v1 文本与工具完全可用；`check` 同时识别 v1 / v2；`encode --script v2` 输出封书；
   `decode` / `auto` 遇到 v2 自动反封印。
 - `SPEC_VERSION = "2.0"`，包版本 `2.0.0`；v1 语义规则 R1–R10 原样保留，v2 增补 R11（封书）与引擎约定（SPEC 第 10、11 章）。
+
+
+### A.5 网页版为什么用「生成式单页」
+
+网页版不是另写一套引擎，而是**同源生成**：`web/template.html` 只写 UI 与一份 JS 版规则引擎，
+`scripts/build_web.py` 把 `fafa/lexicon.py`、`fafa/xuan.py`、`fafa/samples.py`、`fafa/spec.py`
+的数据（词典、玄书表、样例、算符集）序列化为 JSON 注入模板，产出 `docs/index.html`。
+好处：
+
+- **不漂移**：改词典/玄书表后重跑构建即可；CI 校验 `docs/index.html` 与源同步，测试 `tests/test_web.py`
+  用 Node 跑同一批输入，逐条比对 JS 与 Python 输出（764 项对齐）。
+- **零依赖**：单文件、无网络请求、无外部脚本/字体，双击本地可用，也能直接作为 GitHub Pages 站点（`docs/` 目录）。
+- **同边界**：JS 引擎忠实移植 Python 的短语表 + 受控词典 + 玄书 seal/unseal；词表外同样原样保留，不猜译。

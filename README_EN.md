@@ -12,6 +12,19 @@
 **FaFa (发发, "fah-fah") is an ultra-compact semantic language invented for LLMs: zero-shot readable by any large language model (no prompt, no grammar table, no examples needed), opaque at a glance to humans, and as short as possible.** This repo also ships `fafa`, a CLI that converts between FaFa and all major human languages in both directions.
 
 > **v2.0 is out**: a harder-to-read **"Xuan-Shu" (sealed) surface** + the default translator is now a **deterministic offline rule engine that needs no AI model at all**.
+>
+> **Web version**: open **https://ai-zh.github.io/fafa/** in a browser — a single static page with the same pure-JS engine (no network, no model, no install). Source: [`docs/index.html`](docs/index.html), generated from the Python sources by `scripts/build_web.py`.
+
+---
+
+## Web version
+
+**Online: https://ai-zh.github.io/fafa/** — self-contained single file, works offline when opened locally.
+
+- Same data as the CLI: phrasebook, 149-concept lexicon and the Xuan-Shu tables are injected at build time; a test suite checks JS vs Python output on 764 cases.
+- Features: auto-direction translation (human ⇄ FaFa), language picker, **v1 standard / v2 Xuan-Shu output switch**, auto-unseal on decode, multi-line input, copy button, clickable 28-sample table, v1→v2 operator map.
+- Privacy: everything runs in the browser; the page makes no network requests and loads no external scripts/fonts.
+- Rebuild after editing the lexicon or seal tables: `python scripts/build_web.py`.
 
 ---
 

@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaFa 翻译器 · 人类语言 ⇄ FaFa / 玄书 v2</title>
+<meta name="description" content="FaFa（发发）语言网页版双向翻译器：离线规则引擎，不依赖 AI 模型；支持 v1 标准形式与 v2 玄书表层，9 大语种。">
+<style>
+  :root{
+    --paper:#f7f2e7; --paper2:#efe6d2; --ink:#221d17; --ink2:#5a5145;
+    --line:#d9cdb4; --seal:#b3261e; --seal2:#8f1d17; --jade:#2f6b5e;
+    --radius:14px; --shadow:0 10px 30px rgba(60,42,20,.08);
+    --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",SimSun,"Times New Roman",serif;
+    --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(179,38,30,.06), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(47,107,94,.06), transparent 60%),
+      var(--paper);
+    color:var(--ink); font-family:var(--sans); line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--seal); text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ===== 顶栏（sticky，不用 fixed） ===== */
+  .top{
+    position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:12px clamp(16px,4vw,48px);
+    background:rgba(247,242,231,.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .stamp{
+    width:42px; height:42px; flex:0 0 42px; border-radius:10px; display:grid; place-items:center;
+    background:var(--seal); color:#fff7ec; font-family:var(--serif); font-weight:900; font-size:22px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 4px 10px rgba(179,38,30,.25); letter-spacing:0;
+  }
+  .brand h1{margin:0; font-family:var(--serif); font-size:20px; letter-spacing:.5px; white-space:nowrap}
+  .brand .sub{margin:0; font-size:12px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  @media (max-width:680px){
+    .top{flex-wrap:wrap; gap:6px 12px; padding:10px 14px}
+    .brand .sub{white-space:normal}
+    .top nav{width:100%; justify-content:flex-start; gap:2px; overflow-x:auto}
+    .top nav a{padding:4px 8px}
+  }
+  .top nav{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+  .top nav a{
+    color:var(--ink2); font-size:13px; padding:6px 10px; border-radius:999px; border:1px solid transparent;
+  }
+  .top nav a:hover{color:var(--ink); background:var(--paper2); text-decoration:none}
+
+  main{max-width:1080px; margin:0 auto; padding:clamp(18px,3vw,36px) clamp(14px,3vw,28px) 8px}
+  .card{
+    background:rgba(255,252,245,.85); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:clamp(16px,2.4vw,26px); margin-bottom:22px;
+  }
+  .card h2{margin:0 0 4px; font-family:var(--serif); font-size:19px; letter-spacing:.3px}
+  .card .lead{margin:0 0 14px; color:var(--ink2); font-size:13px}
+
+  /* ===== 控制条 ===== */
+  .controls{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; margin-bottom:14px}
+  .ctl{display:flex; flex-direction:column; gap:4px; min-width:132px}
+  .ctl > span{font-size:12px; color:var(--ink2); letter-spacing:.4px}
+  select, textarea, button{font:inherit; color:inherit}
+  select{
+    appearance:none; background:var(--paper) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%235a5145'/></svg>") no-repeat right 10px center/10px 6px;
+    border:1px solid var(--line); border-radius:9px; padding:8px 30px 8px 10px; cursor:pointer; min-height:38px;
+  }
+  select:focus-visible, textarea:focus-visible, button:focus-visible{outline:2px solid rgba(179,38,30,.45); outline-offset:2px}
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--paper)}
+  .seg button{border:0; background:transparent; padding:8px 12px; cursor:pointer; font-size:13px; color:var(--ink2); min-height:38px}
+  .seg button.on{background:var(--ink); color:#fbf3e4}
+  .seg button:disabled{opacity:.45; cursor:not-allowed}
+  .spacer{flex:1 1 auto}
+  .badge{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--jade);
+    border:1px solid rgba(47,107,94,.35); background:rgba(47,107,94,.07); padding:5px 10px; border-radius:999px; white-space:nowrap;
+  }
+  .badge i{width:7px; height:7px; border-radius:50%; background:var(--jade); display:inline-block}
+
+  /* ===== 两栏 ===== */
+  .panes{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media (max-width:760px){ .panes{grid-template-columns:1fr} }
+  .pane{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:#fffdf8; overflow:hidden}
+  .pane-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 12px; background:linear-gradient(180deg, rgba(239,230,210,.85), rgba(239,230,210,.45));
+    border-bottom:1px solid var(--line); font-size:12px; color:var(--ink2); letter-spacing:.4px;
+  }
+  .pane-head b{color:var(--ink); font-weight:600; letter-spacing:1px}
+  #input{
+    width:100%; min-height:190px; resize:vertical; border:0; background:transparent; padding:14px 14px 10px;
+    font-size:17px; line-height:1.75; outline:none;
+  }
+  #output{
+    flex:1 1 auto; min-height:190px; padding:14px; font-size:19px; line-height:1.75; white-space:pre-wrap; word-break:break-word;
+    font-family:var(--serif); color:var(--ink);
+  }
+  #output:empty::before, #input:placeholder-shown{color:#a39782}
+  #output.empty{color:#a39782; font-family:var(--sans); font-size:14px}
+  .pane-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; border-top:1px dashed var(--line)}
+  .pane-foot .kbd{font-size:11px; color:var(--ink2)}
+  button.act{
+    border:1px solid var(--line); background:var(--paper); border-radius:9px; padding:7px 12px; cursor:pointer; font-size:13px; min-height:34px;
+  }
+  button.act:hover{background:var(--paper2)}
+  button.act.primary{background:var(--seal); border-color:var(--seal); color:#fff8ee}
+  button.act.primary:hover{background:var(--seal2)}
+  button.act.ok{border-color:var(--jade); color:var(--jade)}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .chips .lab{font-size:12px; color:var(--ink2); align-self:center; margin-right:2px}
+  .chip{
+    border:1px solid var(--line); background:var(--paper); border-radius:999px; padding:5px 12px;
+    font-size:12.5px; cursor:pointer; color:var(--ink); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+  }
+  .chip:hover{background:var(--paper2); border-color:#c8b893}
+  .note{margin:12px 0 0; font-size:12px; color:var(--ink2)}
+  .err{color:var(--seal)}
+
+  /* ===== 对照表 ===== */
+  .tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px}
+  table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:600px; background:#fffdf8}
+  th, td{padding:9px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+  th{background:var(--paper2); font-weight:600; font-size:12px; color:var(--ink2); letter-spacing:.5px; white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td code, .code{
+    font-family:var(--serif); font-size:15px; background:rgba(179,38,30,.05); border:1px solid rgba(179,38,30,.12);
+    padding:2px 7px; border-radius:6px; white-space:nowrap;
+  }
+  .v2code{font-family:var(--serif); font-size:15px; background:rgba(34,29,23,.05); border:1px solid rgba(34,29,23,.14); padding:2px 7px; border-radius:6px; white-space:nowrap}
+  .oplist{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0}
+  .op{
+    border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:13px; background:var(--paper); white-space:nowrap;
+  }
+  .op b{font-family:var(--serif); font-weight:700; margin-right:4px}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:760px){ .two{grid-template-columns:1fr} }
+  .about p{margin:8px 0; font-size:14px; color:#3b342b}
+  .about ul{margin:8px 0 0; padding-left:20px; font-size:14px; color:#3b342b}
+  .about li{margin:4px 0}
+  footer{max-width:1080px; margin:0 auto; padding:6px clamp(14px,3vw,28px) 34px; color:var(--ink2); font-size:12px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶栏 ===== -->
+<header class="top">
+  <div class="brand">
+    <span class="stamp" aria-hidden="true">发</span>
+    <div>
+      <h1>FaFa 翻译器</h1>
+      <p class="sub">人类语言 ⇄ FaFa · v1 标准 / v2 玄书 · 离线规则引擎</p>
+    </div>
+  </div>
+  <nav aria-label="页面导航">
+    <a href="#trans">翻译</a>
+    <a href="#table">对照</a>
+    <a href="#about">关于</a>
+    <a href="https://github.com/AI-ZH/fafa" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ===== View: 翻译器 ===== -->
+  <section id="trans" class="card">
+    <div class="controls">
+      <label class="ctl"><span>方向</span>
+        <select id="dir">
+          <option value="auto">自动判断</option>
+          <option value="encode">人类语言 → FaFa</option>
+          <option value="decode">FaFa → 人类语言</option>
+        </select>
+      </label>
+      <label class="ctl"><span id="langLabel">语言（编码源 / 译码目标）</span>
+        <select id="lang"></select>
+      </label>
+      <div class="ctl"><span id="scriptLabel">FaFa 输出表层</span>
+        <div class="seg" id="scriptSeg" role="group" aria-label="输出表层">
+          <button type="button" data-script="v1" class="on">v1 标准</button>
+          <button type="button" data-script="v2">v2 玄书</button>
+        </div>
+      </div>
+      <span class="spacer"></span>
+      <span class="badge" title="页面内 JS 规则引擎：短语表 + 受控词典，不发起任何网络请求"><i></i>离线规则引擎 · 不调用 AI 模型</span>
+    </div>
+
+    <div class="panes">
+      <div class="pane">
+        <div class="pane-head"><b>输入</b><span id="inHint">任意语言或 FaFa，自动识别方向</span></div>
+        <textarea id="input" placeholder="例如：猫在垫子上。　/　I love you.　/　🐱@垫　/　貓@氈" spellcheck="false" autocomplete="off" aria-label="输入文本"></textarea>
+        <div class="pane-foot">
+          <span class="kbd">支持多行，逐行转换</span>
+          <button type="button" class="act" id="clearBtn">清空</button>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><b>输出</b><span id="dirHint"></span></div>
+        <div id="output" class="empty" aria-live="polite">转换结果会显示在这里</div>
+        <div class="pane-foot">
+          <span class="kbd" id="outMeta"></span>
+          <button type="button" class="act primary" id="copyBtn">复制结果</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips" id="examples"><span class="lab">试一试：</span></div>
+    <p class="note">全部换算在本页浏览器内完成：官方样例短语表 + 受控词典逐词对译；词表外的内容以 <code>«…»</code>（玄书 <code>⟪…⟫</code>）原样保留，不猜译、不联网、不需要 API Key。</p>
+  </section>
+
+  <!-- ===== View: 样例对照 ===== -->
+  <section id="table" class="card">
+    <h2>官方样例对照 · v1 标准 / v2 玄书</h2>
+    <p class="lead">同一句 FaFa 是语言无关的语义表示；点击任意一行可填入上方翻译器。</p>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>#</th><th>v1 标准</th><th>v2 玄书</th><th>中文</th><th>English</th></tr></thead>
+        <tbody id="sampleRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== View: 关于 ===== -->
+  <section id="about" class="card about">
+    <h2>关于 FaFa 与这个网页</h2>
+    <div class="two">
+      <div>
+        <p><b>FaFa（发发）</b>是写给大语言模型的极简语义语言：文言的字 · emoji 的象 · 逻辑的符。模型零样本一看就懂，人类一眼难懂，极致简短。</p>
+        <p><b>v2「玄书」</b>是同语义内核的第二表层：把常见字换成冷僻玄字（我→朕、吾→卬、你/汝→爾、能→堪、不→毋、没有→冇…），把算符换成冷僻玄符（→↦、:∷、=≡…），并去掉全部 emoji。封书/解封都是确定性查表、机械可逆；不是加密。</p>
+        <ul>
+          <li>短语表：官方样例 <b id="statSamples"></b> 条 × 多语种自动编成，逐字往返</li>
+          <li>受控词典：<b id="statEntries"></b> 个概念 × <b id="statLangs"></b> 语种，最长匹配逐词对译</li>
+          <li>词表之外：<code>«…»</code> / <code>⟪…⟫</code> 原样保留，不臆造语义</li>
+          <li>与命令行 <code>fafa --engine rule</code> 同一套词典、样例与玄书表</li>
+        </ul>
+      </div>
+      <div>
+        <p style="font-size:13px;color:var(--ink2);margin-top:0">v1 → v2 玄符对照（未列出的 ¬ ∵ ∴ ∈ @ # ; … ( ) 不变）</p>
+        <div class="oplist" id="opMapList"></div>
+        <p style="font-size:13px;color:var(--ink2);margin-top:14px">命令行走查深度功能：</p>
+        <ul>
+          <li><code>fafa encode "…" --script v2</code> · <code>fafa seal</code> · <code>fafa unseal</code></li>
+          <li><code>fafa probe</code> 零样本探针（需自配模型 Key）</li>
+          <li>安装：<code>pip install "fafa-lang @ git+https://github.com/AI-ZH/fafa.git"</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>FaFa v2.0.0 · 规范 v2.0 · MIT License · <a href="https://github.com/AI-ZH/fafa" target="_blank" rel="noopener">AI-ZH/fafa</a></span>
+  <span>静态单页 · 无后端 · 无外部依赖</span>
+</footer>
+
+<script>
+/* ============================================================
+ * 数据（由 scripts/build_web.py 从 fafa/ 的 Python 源自动注入，保证同步）
+ * ============================================================ */
+const D = {"pkgVersion":"2.0.0","spec":"2.0","langs":["zh","en","ja","ko","fr","de","es","ru","ar"],"entries":[["¬","op",{"zh":"不|没|未|无|勿|别","en":"not|no|never","ja":"ない|ません|ではない|じゃない","ko":"않다|안|없다|아니다","fr":"ne pas|pas|non|jamais","de":"nicht|kein|nie","es":"no|nunca","ru":"не|нет","ar":"لا|ليس|لم"}],["∧","op",{"zh":"和|与|及|跟|并且|而且","en":"and","ja":"と|や|そして","ko":"그리고|와|과","fr":"et","de":"und","es":"y","ru":"и","ar":"و"}],["∨","op",{"zh":"或|或者|还是","en":"or","ja":"か|または","ko":"또는|아니면","fr":"ou","de":"oder","es":"o","ru":"или","ar":"أو"}],["@","op",{"zh":"在|于","en":"at|in|on","ja":"に|で","ko":"에|에서","fr":"à|dans|sur","de":"in|an|auf|bei","es":"en|sobre","ru":"в|на","ar":"في|على"}],[":","op",{"zh":"的|之","en":"of","ja":"の","ko":"의","fr":"de|du","es":"de"}],["∵","op",{"zh":"因为|由于","en":"because|since","ja":"から|ので","ko":"때문에","fr":"parce que|car","de":"weil|denn","es":"porque","ru":"потому что","ar":"لأن|بسبب"}],["∴","op",{"zh":"所以|因此|于是","en":"so|therefore|thus|hence","ja":"だから|それで|ゆえに","ko":"그래서|따라서","fr":"donc","de":"also|deshalb|daher","es":"por eso|entonces","ru":"поэтому","ar":"لذلك"}],["若","op",{"zh":"如果|若|要是|假如","en":"if","ja":"もし|なら|たら","ko":"만약|면","fr":"si","de":"wenn|falls","es":"si","ru":"если","ar":"إذا|لو"}],["虽","op",{"zh":"虽然|虽","en":"although|though","ja":"けど|けれど","ko":"비록|지만","fr":"bien que|quoique","de":"obwohl","es":"aunque","ru":"хотя","ar":"مع أن"}],["|","op",{"zh":"但是|但|可是|不过","en":"but|however","ja":"しかし|でも","ko":"하지만|그러나","fr":"mais","de":"aber","es":"pero","ru":"но","ar":"لكن"}],["请","op",{"zh":"请","en":"please","ja":"ください|お願いします","ko":"주세요|부탁합니다","fr":"s'il vous plaît|s'il te plaît","de":"bitte","es":"por favor","ru":"пожалуйста","ar":"من فضلك|رجاء"}],["亦","op",{"zh":"也|亦","en":"also|too","ja":"も","ko":"도","fr":"aussi","de":"auch","es":"también","ru":"тоже","ar":"أيضا"}],["=","op",{"zh":"是","en":"is|am|are|was|were","ja":"です|である","ko":"이다","fr":"est","de":"ist","es":"es"}],["吾","pron",{"zh":"我|吾","en":"i","ja":"私|わたし|僕","ko":"나|저","fr":"je","de":"ich","es":"yo","ru":"я","ar":"أنا"}],["汝","pron",{"zh":"你|您|汝","en":"you","ja":"あなた|君","ko":"너|당신","fr":"tu|vous|te|toi","de":"du|sie|dich|dir","es":"tú|usted|te|ti","ru":"ты|вы|тебя|вас","ar":"أنت|إياك|ك"}],["彼","pron",{"zh":"他|她|它","en":"he|she|it","ja":"彼|彼女|それ","ko":"그|그녀|그것","fr":"il|elle","de":"er|sie|es","es":"él|ella","ru":"он|она","ar":"هو|هي"}],["吾等","pron",{"zh":"我们|咱们|吾等","en":"we|us","ja":"私たち|我々","ko":"우리|저희","fr":"nous","de":"wir","es":"nosotros","ru":"мы","ar":"نحن"}],["汝等","pron",{"zh":"你们","en":"you all|you","ja":"あなたたち","ko":"너희|여러분","fr":"vous","de":"ihr","es":"ustedes","ru":"вы","ar":"أنتم"}],["彼等","pron",{"zh":"他们|她们","en":"they|them","ja":"彼ら","ko":"그들","fr":"ils|elles","de":"sie","es":"ellos","ru":"они","ar":"هم"}],["此","pron",{"zh":"这|这个","en":"this","ja":"これ|この","ko":"이것","fr":"ceci","de":"dies","es":"esto","ru":"это","ar":"هذا"}],["那","pron",{"zh":"那|那个","en":"that","ja":"それ|その","ko":"그것","fr":"cela","de":"das","es":"eso","ru":"то","ar":"ذلك"}],["何","pron",{"zh":"什么","en":"what","ja":"何|なに","ko":"무엇|뭐","fr":"quoi","de":"was","es":"qué","ru":"что","ar":"ماذا"}],["谁","pron",{"zh":"谁","en":"who","ja":"誰|だれ","ko":"누구","fr":"qui","de":"wer","es":"quién","ru":"кто","ar":"من"}],["哪","pron",{"zh":"哪|哪里|哪儿","en":"where","ja":"どこ","ko":"어디","fr":"où","de":"wo","es":"dónde","ru":"где","ar":"أين"}],["为何","pron",{"zh":"为什么","en":"why","ja":"なぜ|どうして","ko":"왜","fr":"pourquoi","de":"warum","es":"por qué","ru":"почему","ar":"لماذا"}],["怎","pron",{"zh":"怎么|怎样|如何","en":"how","ja":"どう|どうやって","ko":"어떻게","fr":"comment","de":"wie","es":"cómo","ru":"как","ar":"كيف"}],["多少","pron",{"zh":"多少|几","en":"how many|how much","ja":"いくつ|いくら","ko":"얼마","fr":"combien","de":"wie viel","es":"cuánto","ru":"сколько","ar":"كم"}],["今","n",{"zh":"今天|今日","en":"today","ja":"今日","ko":"오늘","fr":"aujourd'hui","de":"heute","es":"hoy","ru":"сегодня","ar":"اليوم"}],["明","n",{"zh":"明天|明日","en":"tomorrow","ja":"明日","ko":"내일","fr":"demain","de":"morgen","es":"mañana","ru":"завтра","ar":"غدا"}],["昨","n",{"zh":"昨天|昨日","en":"yesterday","ja":"昨日","ko":"어제","fr":"hier","de":"gestern","es":"ayer","ru":"вчера","ar":"أمس"}],["来周","n",{"zh":"下周|下星期|下礼拜","en":"next week","ja":"来週","ko":"다음 주","fr":"semaine prochaine","de":"nächste Woche","es":"próxima semana","ru":"следующая неделя","ar":"الأسبوع القادم"}],["上周","n",{"zh":"上周|上星期|上礼拜","en":"last week","ja":"先週","ko":"지난 주","fr":"semaine dernière","de":"letzte Woche","es":"semana pasada","ru":"прошлая неделя","ar":"الأسبوع الماضي"}],["至","prep",{"zh":"到|至|直到","en":"to|until|till|by","ja":"まで","ko":"까지","fr":"jusqu'à","de":"bis","es":"hasta","ru":"до","ar":"حتى"}],["周","n",{"zh":"周|星期|礼拜","en":"week","ja":"週|曜日","ko":"주","fr":"semaine","de":"Woche","es":"semana","ru":"неделя","ar":"أسبوع"}],["月","n",{"zh":"月|月份","en":"month","ja":"月","ko":"달","fr":"mois","de":"Monat","es":"mes","ru":"месяц","ar":"شهر"}],["年","n",{"zh":"年","en":"year","ja":"年","ko":"해|년","fr":"an|année","de":"Jahr","es":"año","ru":"год","ar":"سنة"}],["时","n",{"zh":"小时|时","en":"hour","ja":"時間|時","ko":"시간","fr":"heure","de":"Stunde","es":"hora","ru":"час","ar":"ساعة"}],["分","n",{"zh":"分钟|分","en":"minute","ja":"分","ko":"분","fr":"minute","de":"Minute","es":"minuto","ru":"минута","ar":"دقيقة"}],["前","n",{"zh":"前|之前|以前","en":"before|ago","ja":"前|までに","ko":"전","fr":"avant","de":"vor","es":"antes","ru":"до|назад","ar":"قبل"}],["后","n",{"zh":"后|之后|以后","en":"after|later","ja":"後|あと","ko":"후","fr":"après","de":"nach","es":"después","ru":"после|через","ar":"بعد"}],["天","n",{"zh":"天空|天","en":"sky","ja":"空","ko":"하늘","fr":"ciel","de":"Himmel","es":"cielo","ru":"небо","ar":"سماء"}],["🐱","n",{"zh":"猫|猫咪","en":"cat","ja":"猫|ねこ","ko":"고양이","fr":"chat","de":"Katze","es":"gato","ru":"кот|кошка","ar":"قطة"}],["🐶","n",{"zh":"狗|犬","en":"dog","ja":"犬|いぬ","ko":"개","fr":"chien","de":"Hund","es":"perro","ru":"собака","ar":"كلب"}],["🦊","n",{"zh":"狐狸|狐","en":"fox","ja":"狐|きつね","ko":"여우","fr":"renard","de":"Fuchs","es":"zorro","ru":"лиса","ar":"ثعلب"}],["🐦","n",{"zh":"鸟","en":"bird","ja":"鳥|とり","ko":"새","fr":"oiseau","de":"Vogel","es":"pájaro","ru":"птица","ar":"طائر"}],["🪱","n",{"zh":"虫|虫子|蠕虫","en":"worm","ja":"虫|みみず","ko":"벌레|지렁이","fr":"ver","de":"Wurm","es":"gusano","ru":"червяк","ar":"دودة"}],["🚇","n",{"zh":"地铁|地铁站","en":"subway|metro|subway station","ja":"地下鉄","ko":"지하철|지하철역","fr":"métro","de":"U-Bahn","es":"metro","ru":"метро","ar":"مترو"}],["💡","n",{"zh":"灯|灯光|电灯","en":"light|lights|lamp","ja":"電気|ライト","ko":"불|조명","fr":"lumière|lampe","de":"Licht","es":"luz","ru":"свет|лампа","ar":"ضوء|مصباح"}],["📱","n",{"zh":"手机","en":"phone|smartphone|cellphone","ja":"スマホ|携帯","ko":"휴대폰|스마트폰","fr":"téléphone","de":"Handy","es":"móvil|teléfono","ru":"телефон","ar":"هاتف"}],["☕","n",{"zh":"咖啡","en":"coffee","ja":"コーヒー","ko":"커피","fr":"café","de":"Kaffee","es":"café","ru":"кофе","ar":"قهوة"}],["🌍","n",{"zh":"世界|地球","en":"world|earth","ja":"世界","ko":"세상|세계","fr":"monde","de":"Welt","es":"mundo","ru":"мир","ar":"العالم"}],["🍎","n",{"zh":"苹果","en":"apple","ja":"りんご","ko":"사과","fr":"pomme","de":"Apfel","es":"manzana","ru":"яблоко","ar":"تفاحة"}],["🍌","n",{"zh":"香蕉","en":"banana","ja":"バナナ","ko":"바나나","fr":"banane","de":"Banane","es":"plátano","ru":"банан","ar":"موزة"}],["垫","n",{"zh":"垫子|垫","en":"mat","ja":"マット|敷物","ko":"매트","fr":"tapis","de":"Matte","es":"alfombra","ru":"коврик","ar":"بساط"}],["雨","n",{"zh":"雨|下雨","en":"rain","ja":"雨","ko":"비","fr":"pluie","de":"Regen","es":"lluvia","ru":"дождь","ar":"مطر"}],["会","n",{"zh":"会议|会","en":"meeting","ja":"会議","ko":"회의","fr":"réunion","de":"Treffen","es":"reunión","ru":"встреча","ar":"اجتماع"}],["会议室","n",{"zh":"会议室","en":"meeting room|conference room","ja":"会議室","ko":"회의실","fr":"salle de réunion","de":"Konferenzraum","es":"sala de reuniones","ru":"переговорная","ar":"قاعة الاجتماعات"}],["报告","n",{"zh":"报告|报告书","en":"report","ja":"報告書","ko":"보고서","fr":"rapport","de":"Bericht","es":"informe","ru":"отчёт","ar":"تقرير"}],["项目","n",{"zh":"项目","en":"project","ja":"プロジェクト","ko":"프로젝트","fr":"projet","de":"Projekt","es":"proyecto","ru":"проект","ar":"مشروع"}],["进度","n",{"zh":"进度","en":"progress","ja":"進捗","ko":"진행","fr":"avancement","de":"Fortschritt","es":"avance","ru":"прогресс","ar":"تقدم"}],["模型","n",{"zh":"模型","en":"model","ja":"モデル","ko":"모델","fr":"modèle","de":"Modell","es":"modelo","ru":"модель","ar":"نموذج"}],["语","n",{"zh":"语言|语","en":"language","ja":"言語","ko":"언어","fr":"langue","de":"Sprache","es":"idioma","ru":"язык","ar":"لغة"}],["价","n",{"zh":"价格|价钱|价","en":"price","ja":"価格","ko":"가격","fr":"prix","de":"Preis","es":"precio","ru":"цена","ar":"سعر"}],["股市","n",{"zh":"股市|股票市场","en":"stock market","ja":"株式市場","ko":"주식 시장","fr":"bourse","de":"Börse","es":"bolsa","ru":"рынок акций","ar":"سوق الأسهم"}],["电","n",{"zh":"电|电量|电池","en":"battery|electricity","ja":"電池|電気","ko":"배터리|전기","fr":"batterie","de":"Akku","es":"batería","ru":"батарея","ar":"بطارية"}],["机","n",{"zh":"机器|机","en":"machine","ja":"機械","ko":"기계","fr":"machine","de":"Maschine","es":"máquina","ru":"машина","ar":"آلة"}],["人","n",{"zh":"人","en":"person|people","ja":"人","ko":"사람","fr":"personne","de":"Person","es":"persona","ru":"человек","ar":"شخص"}],["事","n",{"zh":"事|事情","en":"thing|matter","ja":"事","ko":"일","fr":"chose","de":"Sache","es":"cosa","ru":"дело","ar":"شيء"}],["书","n",{"zh":"书|书本","en":"book","ja":"本|書籍","ko":"책","fr":"livre","de":"Buch","es":"libro","ru":"книга","ar":"كتاب"}],["家","n",{"zh":"家|家里","en":"home|house","ja":"家|うち","ko":"집","fr":"maison","de":"Haus","es":"casa","ru":"дом","ar":"منزل"}],["车","n",{"zh":"车|汽车","en":"car","ja":"車","ko":"차","fr":"voiture","de":"Auto","es":"coche","ru":"машина","ar":"سيارة"}],["钱","n",{"zh":"钱","en":"money","ja":"お金","ko":"돈","fr":"argent","de":"Geld","es":"dinero","ru":"деньги","ar":"مال"}],["知","n",{"zh":"知识|知","en":"knowledge","ja":"知識","ko":"지식","fr":"savoir","de":"Wissen","es":"conocimiento","ru":"знание","ar":"معرفة"}],["力","n",{"zh":"力量|力","en":"power|strength","ja":"力","ko":"힘","fr":"force","de":"Macht","es":"poder","ru":"сила","ar":"قوة"}],["苦","n",{"zh":"苦|痛苦|辛苦","en":"pain|hardship","ja":"苦痛|苦労","ko":"고통","fr":"peine|douleur","de":"Schmerz|Mühe","es":"dolor|esfuerzo","ru":"боль|труд","ar":"ألم|تعب"}],["视频","n",{"zh":"视频","en":"video","ja":"動画","ko":"영상","fr":"vidéo","de":"Video","es":"vídeo","ru":"видео","ar":"فيديو"}],["文本","n",{"zh":"文本|文字","en":"text","ja":"テキスト|文章","ko":"텍스트|글","fr":"texte","de":"Text","es":"texto","ru":"текст","ar":"نص"}],["爱","v",{"zh":"爱|喜欢","en":"love|like|loves|loved","ja":"愛する|愛している|好き|愛してる|好きだ","ko":"사랑하다|사랑해|사랑합니다|사랑해요","fr":"aimer|aime|aimes|aimons|aimez|aiment","de":"lieben|liebe|liebst|liebt","es":"amar|amo|amas|ama|amamos|aman|querer|quiero|quieres|quiere","ru":"любить|люблю|любишь|любит|любим|любите|любят","ar":"يحب|أحب|أحبك|تحب|يحبك"}],["知","v",{"zh":"知道|晓得|懂","en":"know","ja":"知る|分かる","ko":"알다","fr":"savoir","de":"wissen","es":"saber","ru":"знать","ar":"يعرف"}],["思","v",{"zh":"想|思考|认为|觉得","en":"think","ja":"思う|考える","ko":"생각하다","fr":"penser","de":"denken","es":"pensar","ru":"думать","ar":"يعتقد"}],["言","v",{"zh":"说|讲|说道","en":"say|tell","ja":"言う","ko":"말하다","fr":"dire","de":"sagen","es":"decir","ru":"говорить","ar":"يقول"}],["问","v",{"zh":"问|询问|请问","en":"ask","ja":"聞く|尋ねる","ko":"묻다","fr":"demander","de":"fragen","es":"preguntar","ru":"спрашивать","ar":"يسأل"}],["往","v",{"zh":"去|前往","en":"go","ja":"行く","ko":"가다","fr":"aller","de":"gehen","es":"ir","ru":"идти|ехать","ar":"يذهب"}],["来","v",{"zh":"来","en":"come","ja":"来る","ko":"오다","fr":"venir","de":"kommen","es":"venir","ru":"приходить","ar":"يأتي"}],["食","v",{"zh":"吃","en":"eat","ja":"食べる","ko":"먹다","fr":"manger","de":"essen","es":"comer","ru":"есть","ar":"يأكل"}],["饮","v",{"zh":"喝","en":"drink","ja":"飲む","ko":"마시다","fr":"boire","de":"trinken","es":"beber","ru":"пить","ar":"يشرب"}],["观","v",{"zh":"看|见|看见","en":"see|look|watch","ja":"見る|見える","ko":"보다","fr":"voir|regarder","de":"sehen","es":"ver","ru":"видеть","ar":"يرى"}],["予","v",{"zh":"给","en":"give","ja":"あげる|与える","ko":"주다","fr":"donner","de":"geben","es":"dar","ru":"давать","ar":"يعطي"}],["发","v",{"zh":"发|发送|寄|发布","en":"send|release|publish","ja":"送る|発表する","ko":"보내다|발표하다","fr":"envoyer|publier","de":"senden|veröffentlichen","es":"enviar|publicar","ru":"посылать|выпускать","ar":"يرسل|ينشر"}],["购","v",{"zh":"买|购买","en":"buy","ja":"買う","ko":"사다","fr":"acheter","de":"kaufen","es":"comprar","ru":"покупать","ar":"يشتري"}],["卖","v",{"zh":"卖","en":"sell","ja":"売る","ko":"팔다","fr":"vendre","de":"verkaufen","es":"vender","ru":"продавать","ar":"يبيع"}],["议","v",{"zh":"讨论|商量|商议","en":"discuss","ja":"議論する|話し合う","ko":"논의하다|토론하다","fr":"discuter","de":"diskutieren|besprechen","es":"discutir","ru":"обсуждать","ar":"يناقش"}],["谢","v",{"zh":"谢谢|感谢|谢","en":"thank|thanks","ja":"ありがとう|感謝する","ko":"고맙다|감사하다","fr":"merci|remercier","de":"danke|danken","es":"gracias|agradecer","ru":"спасибо|благодарить","ar":"شكرا|يشكر"}],["关","v",{"zh":"关|关闭|关掉","en":"close|turn off","ja":"消す|閉める","ko":"끄다|닫다","fr":"éteindre|fermer","de":"ausschalten|schließen","es":"apagar|cerrar","ru":"выключать|закрывать","ar":"يطفئ|يغلق"}],["开","v",{"zh":"开|打开|开启","en":"open|turn on","ja":"開ける|つける","ko":"열다|켜다","fr":"ouvrir|allumer","de":"öffnen|einschalten","es":"abrir|encender","ru":"открывать|включать","ar":"يفتح"}],["延","v",{"zh":"推迟|延期","en":"postpone|delay","ja":"延期する","ko":"연기하다","fr":"reporter","de":"verschieben","es":"aplazar","ru":"переносить","ar":"يؤجل"}],["改","v",{"zh":"改变|改|变化","en":"change","ja":"変える|変わる","ko":"바꾸다|변하다","fr":"changer","de":"ändern","es":"cambiar","ru":"менять","ar":"يغير"}],["跃","v",{"zh":"跳|跃|跳跃","en":"jump","ja":"跳ぶ","ko":"뛰다|뛰어넘다","fr":"sauter","de":"springen","es":"saltar","ru":"прыгать","ar":"يقفز"}],["得","v",{"zh":"得到|获得|得","en":"get|obtain|gain","ja":"得る|手に入れる","ko":"얻다","fr":"obtenir","de":"bekommen","es":"obtener","ru":"получать","ar":"يحصل"}],["有","v",{"zh":"有|拥有","en":"have|has","ja":"ある|持つ","ko":"있다|가지다","fr":"avoir","de":"haben","es":"tener","ru":"иметь","ar":"يملك"}],["回","v",{"zh":"回|返回","en":"return|come back|go back","ja":"戻る","ko":"돌아가다|돌아오다","fr":"revenir|retourner","de":"zurückkehren","es":"volver","ru":"возвращаться","ar":"يعود"}],["回电","v",{"zh":"回电|回电话","en":"call back","ja":"折り返し電話する","ko":"다시 전화하다","fr":"rappeler","de":"zurückrufen","es":"devolver la llamada","ru":"перезвонить","ar":"يعاود الاتصال"}],["助","v",{"zh":"帮助|帮","en":"help","ja":"手伝う|助ける","ko":"돕다","fr":"aider","de":"helfen","es":"ayudar","ru":"помогать","ar":"يساعد"}],["试","v",{"zh":"试|尝试","en":"try","ja":"試す","ko":"시도하다","fr":"essayer","de":"versuchen","es":"intentar","ru":"пробовать","ar":"يحاول"}],["读","v",{"zh":"读|阅读","en":"read","ja":"読む","ko":"읽다","fr":"lire","de":"lesen","es":"leer","ru":"читать","ar":"يقرأ"}],["写","v",{"zh":"写","en":"write","ja":"書く","ko":"쓰다","fr":"écrire","de":"schreiben","es":"escribir","ru":"писать","ar":"يكتب"}],["学","v",{"zh":"学习|学","en":"learn|study","ja":"学ぶ|勉強する","ko":"배우다|공부하다","fr":"apprendre|étudier","de":"lernen|studieren","es":"aprender|estudiar","ru":"учиться|изучать","ar":"يتعلم|يدرس"}],["教","v",{"zh":"教|教导","en":"teach","ja":"教える","ko":"가르치다","fr":"enseigner","de":"lehren|unterrichten","es":"enseñar","ru":"преподавать|учить","ar":"يعلم"}],["等","v",{"zh":"等|等待","en":"wait","ja":"待つ","ko":"기다리다","fr":"attendre","de":"warten","es":"esperar","ru":"ждать","ar":"ينتظر"}],["找","v",{"zh":"找|寻找","en":"find|look for","ja":"探す|見つける","ko":"찾다","fr":"chercher|trouver","de":"suchen|finden","es":"buscar|encontrar","ru":"искать|находить","ar":"يبحث|يجد"}],["作","v",{"zh":"做|作|工作","en":"do|make|work","ja":"する|作る|働く","ko":"하다|만들다|일하다","fr":"faire|travailler","de":"machen|arbeiten","es":"hacer|trabajar","ru":"делать|работать","ar":"يفعل|يعمل"}],["变","v",{"zh":"变化|变|变成","en":"become|change","ja":"なる|変わる","ko":"되다|변하다","fr":"devenir|changer","de":"werden|ändern","es":"volverse|cambiar","ru":"становиться","ar":"يصبح"}],["解","v",{"zh":"理解|解|明白","en":"understand","ja":"理解する|解く","ko":"이해하다","fr":"comprendre","de":"verstehen","es":"entender|comprender","ru":"понимать","ar":"يفهم"}],["快","adj",{"zh":"快|快速|敏捷","en":"quick|fast","ja":"速い|早い","ko":"빠르다","fr":"rapide","de":"schnell","es":"rápido","ru":"быстрый","ar":"سريع"}],["懒","adj",{"zh":"懒|懒惰","en":"lazy","ja":"怠け者|怠惰","ko":"게으르다","fr":"paresseux","de":"faul","es":"perezoso","ru":"ленивый","ar":"كسول"}],["棕","adj",{"zh":"棕色|棕|褐色","en":"brown","ja":"茶色","ko":"갈색","fr":"brun","de":"braun","es":"marrón","ru":"коричневый","ar":"بني"}],["早","adj",{"zh":"早|早起的|提早","en":"early","ja":"早い|早起き","ko":"이른|일찍","fr":"tôt|matinal","de":"früh","es":"temprano","ru":"ранний","ar":"مبكر"}],["熟","adj",{"zh":"熟|熟练","en":"skilled|practiced","ja":"熟練|慣れた","ko":"능숙하다","fr":"habile","de":"geübt","es":"hábil","ru":"умелый","ar":"ماهر"}],["易","adj",{"zh":"容易|易|简单","en":"easy","ja":"易しい|簡単","ko":"쉽다","fr":"facile","de":"einfach","es":"fácil","ru":"простой","ar":"سهل"}],["难","adj",{"zh":"难|困难","en":"difficult|hard","ja":"難しい|困難","ko":"어렵다","fr":"difficile","de":"schwierig","es":"difícil","ru":"трудный","ar":"صعب"}],["新","adj",{"zh":"新|新的","en":"new","ja":"新しい","ko":"새롭다|새","fr":"nouveau","de":"neu","es":"nuevo","ru":"новый","ar":"جديد"}],["旧","adj",{"zh":"旧|旧的|老","en":"old","ja":"古い","ko":"오래되다|낡다","fr":"ancien","de":"alt","es":"viejo","ru":"старый","ar":"قديم"}],["好","adj",{"zh":"好|好的|不错","en":"good","ja":"良い|いい","ko":"좋다","fr":"bon","de":"gut","es":"bueno","ru":"хороший","ar":"جيد"}],["坏","adj",{"zh":"坏|坏的","en":"bad","ja":"悪い","ko":"나쁘다","fr":"mauvais","de":"schlecht","es":"malo","ru":"плохой","ar":"سيئ"}],["大","adj",{"zh":"大|大的","en":"big|large","ja":"大きい","ko":"크다","fr":"grand","de":"groß","es":"grande","ru":"большой","ar":"كبير"}],["小","adj",{"zh":"小|小的","en":"small|little","ja":"小さい","ko":"작다","fr":"petit","de":"klein","es":"pequeño","ru":"маленький","ar":"صغير"}],["多","adj",{"zh":"多|很多|许多","en":"many|much","ja":"多い|たくさん","ko":"많다","fr":"beaucoup","de":"viel","es":"mucho","ru":"много","ar":"كثير"}],["少","adj",{"zh":"少|很少","en":"few|little","ja":"少ない","ko":"적다","fr":"peu","de":"wenig","es":"poco","ru":"мало","ar":"قليل"}],["高","adj",{"zh":"高|高的","en":"tall|high","ja":"高い","ko":"높다","fr":"haut","de":"hoch","es":"alto","ru":"высокий","ar":"عال"}],["低","adj",{"zh":"低|矮|低的","en":"low","ja":"低い","ko":"낮다","fr":"bas","de":"niedrig","es":"bajo","ru":"низкий","ar":"منخفض"}],["贵","adj",{"zh":"贵|昂贵","en":"expensive","ja":"高い|高価","ko":"비싸다","fr":"cher","de":"teuer","es":"caro","ru":"дорогой","ar":"غال"}],["便宜","adj",{"zh":"便宜|廉价","en":"cheap","ja":"安い","ko":"싸다","fr":"bon marché","de":"billig","es":"barato","ru":"дешёвый","ar":"رخيص"}],["美","adj",{"zh":"美|美丽|漂亮","en":"beautiful","ja":"美しい","ko":"아름답다","fr":"beau","de":"schön","es":"hermoso","ru":"красивый","ar":"جميل"}],["冷","adj",{"zh":"冷|寒冷","en":"cold","ja":"寒い|冷たい","ko":"춥다|차갑다","fr":"froid","de":"kalt","es":"frío","ru":"холодный","ar":"بارد"}],["热","adj",{"zh":"热|炎热","en":"hot","ja":"暑い|熱い","ko":"덥다|뜨겁다","fr":"chaud","de":"heiß","es":"caliente","ru":"горячий","ar":"حار"}],["近","adj",{"zh":"近|最近","en":"near|nearest|close","ja":"近い|一番近い","ko":"가깝다","fr":"proche","de":"nah","es":"cercano","ru":"близкий","ar":"قريب"}],["远","adj",{"zh":"远|遥远","en":"far","ja":"遠い","ko":"멀다","fr":"loin","de":"weit","es":"lejos","ru":"далеко","ar":"بعيد"}],["蓝","adj",{"zh":"蓝|蓝色","en":"blue","ja":"青い|青","ko":"파랗다|파란","fr":"bleu","de":"blau","es":"azul","ru":"синий","ar":"أزرق"}],["红","adj",{"zh":"红|红色","en":"red","ja":"赤い|赤","ko":"빨갛다|빨간","fr":"rouge","de":"rot","es":"rojo","ru":"красный","ar":"أحمر"}],["真","adj",{"zh":"真|真的","en":"true|real","ja":"本当","ko":"진짜","fr":"vrai","de":"wahr","es":"verdadero","ru":"настоящий","ar":"حقيقي"}],["强","adj",{"zh":"强|强大|强壮","en":"strong","ja":"強い","ko":"강하다","fr":"fort","de":"stark","es":"fuerte","ru":"сильный","ar":"قوي"}],["最","adv",{"zh":"最","en":"most","ja":"一番|最も","ko":"가장|제일","fr":"le plus","de":"am meisten","es":"más","ru":"самый","ar":"الأكثر"}],["很","adv",{"zh":"很|非常|甚","en":"very|quite","ja":"とても|非常に","ko":"매우|아주","fr":"très","de":"sehr","es":"muy","ru":"очень","ar":"جدا"}],["更","adv",{"zh":"更|更加","en":"more|even more","ja":"もっと|より","ko":"더","fr":"plus","de":"mehr","es":"más","ru":"более","ar":"أكثر"}],["太","adv",{"zh":"太|过于","en":"too","ja":"すぎる|あまりに","ko":"너무","fr":"trop","de":"zu","es":"demasiado","ru":"слишком","ar":"جدا"}],["已","adv",{"zh":"已经|已","en":"already","ja":"もう|既に","ko":"이미","fr":"déjà","de":"schon","es":"ya","ru":"уже","ar":"بالفعل"}],["将","aux",{"zh":"将|将要","en":"will|going to|shall","ja":"つもり|だろう","ko":"할 것이다","fr":"va|aller","de":"werden","es":"va a","ru":"будет","ar":"سوف"}],["能","aux",{"zh":"能|能够|可以","en":"can|could|able to","ja":"できる","ko":"할 수 있다","fr":"pouvoir","de":"können","es":"poder","ru":"мочь","ar":"يستطيع"}],["要","aux",{"zh":"要|想要|需要","en":"want|need","ja":"欲しい|たい","ko":"원하다","fr":"vouloir","de":"wollen","es":"querer","ru":"хотеть","ar":"يريد"}]],"opDisplay":{"¬":{"zh":"不","en":"not","ja":"ない","ko":"않다","fr":"ne pas","de":"nicht","es":"no","ru":"не","ar":"لا"},"∧":{"zh":"和","en":"and","ja":"と","ko":"그리고","fr":"et","de":"und","es":"y","ru":"и","ar":"و"},"∨":{"zh":"或","en":"or","ja":"か","ko":"또는","fr":"ou","de":"oder","es":"o","ru":"или","ar":"أو"},"@":{"zh":"在","en":"at","ja":"で","ko":"에서","fr":"à","de":"in","es":"en","ru":"в","ar":"في"},":":{"zh":"的","en":"of","ja":"の","ko":"의","fr":"de","de":"von","es":"de","ru":"—","ar":"—"},"∵":{"zh":"因为","en":"because","ja":"から","ko":"때문에","fr":"parce que","de":"weil","es":"porque","ru":"потому что","ar":"لأن"},"∴":{"zh":"所以","en":"so","ja":"だから","ko":"그래서","fr":"donc","de":"also","es":"por eso","ru":"поэтому","ar":"لذلك"},"若":{"zh":"如果","en":"if","ja":"もし","ko":"만약","fr":"si","de":"wenn","es":"si","ru":"если","ar":"إذا"},"虽":{"zh":"虽然","en":"although","ja":"けれど","ko":"비록","fr":"bien que","de":"obwohl","es":"aunque","ru":"хотя","ar":"مع أن"},"|":{"zh":"但","en":"but","ja":"しかし","ko":"하지만","fr":"mais","de":"aber","es":"pero","ru":"но","ar":"لكن"},"请":{"zh":"请","en":"please","ja":"ください","ko":"주세요","fr":"s'il vous plaît","de":"bitte","es":"por favor","ru":"пожалуйста","ar":"من فضلك"},"亦":{"zh":"也","en":"also","ja":"も","ko":"도","fr":"aussi","de":"auch","es":"también","ru":"тоже","ar":"أيضا"},"=":{"zh":"是","en":"is","ja":"です","ko":"이다","fr":"est","de":"ist","es":"es","ru":"это","ar":"هو"},"→":{"zh":"","en":"","ja":"","ko":"","fr":"","de":"","es":"","ru":"","ar":""},"←":{"zh":"被","en":"by","ja":"に","ko":"에","fr":"par","de":"von","es":"por","ru":"—","ar":"بواسطة"},"∈":{"zh":"在","en":"in","ja":"に","ko":"에","fr":"dans","de":"in","es":"en","ru":"в","ar":"في"},"?":{"zh":"？","en":"?","ja":"？","ko":"?","fr":" ?","de":"?","es":"?","ru":"?","ar":"؟"},"!":{"zh":"！","en":"!","ja":"！","ko":"!","fr":" !","de":"!","es":"!","ru":"!","ar":"!"},"~":{"zh":"约","en":"about","ja":"約","ko":"약","fr":"environ","de":"etwa","es":"aproximadamente","ru":"около","ar":"حوالي"},"≻":{"zh":"更胜","en":"more than","ja":"より","ko":"보다","fr":"plus que","de":"mehr als","es":"más que","ru":"больше","ar":"أكثر"},"<":{"zh":"不如","en":"less than","ja":"より少ない","ko":"보다 적다","fr":"moins que","de":"weniger als","es":"menos que","ru":"меньше","ar":"أقل"},">":{"zh":"更胜","en":"more than","ja":"より","ko":"보다","fr":"plus que","de":"mehr als","es":"más que","ru":"больше","ar":"أكثر"},"↑":{"zh":"升","en":"up","ja":"上昇","ko":"상승","fr":"hausse","de":"steigt","es":"sube","ru":"рост","ar":"ارتفاع"},"↓":{"zh":"降","en":"down","ja":"下落","ko":"하락","fr":"baisse","de":"fällt","es":"baja","ru":"падение","ar":"انخفاض"},"#":{"zh":"数","en":"number","ja":"数","ko":"수","fr":"nombre","de":"Anzahl","es":"número","ru":"число","ar":"عدد"}},"enPossessive":{"吾":"my","汝":"your","彼":"his","吾等":"our","汝等":"your","彼等":"their","此":"this","那":"that"},"finalPunct":{"zh":"。","en":".","ja":"。","ko":".","fr":".","de":".","es":".","ru":".","ar":"."},"samples":[{"id":"cat-mat","fafa":"🐱@垫","zh":"猫在垫子上。","en":"The cat is on the mat.","ja":"猫がマットの上にいる。","ko":"고양이가 매트 위에 있다.","fr":"Le chat est sur le tapis.","de":"Die Katze sitzt auf der Matte.","es":"El gato está sobre la alfombra.","ru":"Кот лежит на коврике.","pt":"O gato está no tapete.","it":"Il gatto è sul tappeto.","ar":"القطة على البساط."},{"id":"love","fafa":"吾→爱→汝","zh":"我爱你。","en":"I love you.","ja":"愛してる。","ko":"사랑해.","fr":"Je t'aime.","de":"Ich liebe dich.","es":"Te amo.","ru":"Я тебя люблю.","pt":"Eu te amo.","it":"Ti amo.","ar":"أحبك."},{"id":"where","fafa":"汝@何?","zh":"你在哪儿？","en":"Where are you?","ja":"どこにいるの？","ko":"어디 있어?","fr":"Où es-tu ?","de":"Wo bist du?","es":"¿Dónde estás?","ru":"Ты где?","ar":"أين أنت؟"},{"id":"dont-know","fafa":"吾¬知","zh":"我不知道。","en":"I don't know.","ja":"知らない。","ko":"몰라.","fr":"Je ne sais pas.","de":"Ich weiß es nicht.","es":"No lo sé.","ru":"Я не знаю.","ar":"لا أعرف."},{"id":"meeting","fafa":"今15@会议室 吾等→议«新项目»:进度","zh":"今天下午三点，我们在会议室讨论新项目的进度。","en":"At 3 p.m. today, we'll discuss the new project's progress in the meeting room.","ja":"今日15時に会議室で新プロジェクトの進捗を話し合う。","ko":"오늘 오후 3시에 회의실에서 새 프로젝트의 진행 상황을 논의한다.","fr":"Aujourd'hui à 15 h, nous discuterons de l'avancement du nouveau projet en salle de réunion.","de":"Heute um 15 Uhr besprechen wir im Konferenzraum den Fortschritt des neuen Projekts.","es":"Hoy a las 3 de la tarde discutiremos en la sala de reuniones el avance del nuevo proyecto.","ru":"Сегодня в 15:00 в переговорной обсудим ход нового проекта."},{"id":"report","fafa":"周5前 请→发«报告»→吾","zh":"请在周五前把报告发给我。","en":"Please send me the report before Friday.","ja":"金曜日までに報告書を送ってください。","ko":"금요일까지 보고서를 저에게 보내 주세요.","fr":"Merci de m'envoyer le rapport avant vendredi.","de":"Bitte senden Sie mir den Bericht bis Freitag.","es":"Por favor, envíame el informe antes del viernes.","ru":"Пожалуйста, пришлите мне отчёт до пятницы."},{"id":"rain","fafa":"若明雨∴吾¬往","zh":"如果明天下雨，我就不去了。","en":"If it rains tomorrow, I won't go.","ja":"明日雨が降ったら行かない。","ko":"내일 비가 오면 안 갈게.","fr":"S'il pleut demain, je n'irai pas.","de":"Wenn es morgen regnet, gehe ich nicht.","es":"Si mañana llueve, no iré.","ru":"Если завтра будет дождь, я не пойду."},{"id":"cogito","fafa":"吾思∴吾在","zh":"我思故我在。","en":"I think, therefore I am.","ja":"我思う、ゆえに我あり。","ko":"나는 생각한다, 고로 존재한다.","fr":"Je pense, donc je suis.","de":"Ich denke, also bin ich.","es":"Pienso, luego existo.","ru":"Мыслю, следовательно, существую."},{"id":"knowledge-power","fafa":"知=力","zh":"知识就是力量。","en":"Knowledge is power.","ja":"知識は力なり。","ko":"아는 것이 힘이다.","fr":"Savoir, c'est pouvoir.","de":"Wissen ist Macht.","es":"Saber es poder.","ru":"Знание — сила."},{"id":"ai-world","fafa":"AI→改→🌍","zh":"人工智能正在改变世界。","en":"AI is changing the world.","ja":"AIが世界を変えつつある。","ko":"AI가 세상을 바꾸고 있다.","fr":"L'IA est en train de changer le monde.","de":"KI verändert die Welt.","es":"La IA está cambiando el mundo.","ru":"ИИ меняет мир."},{"id":"nearest-subway","fafa":"最近🚇@何?","zh":"最近的地铁站在哪儿？","en":"Where is the nearest subway station?","ja":"一番近い地下鉄の駅はどこ？","ko":"가장 가까운 지하철역이 어디예요?","fr":"Où est la station de métro la plus proche ?","de":"Wo ist die nächste U-Bahn-Station?","es":"¿Dónde está la estación de metro más cercana?","ru":"Где ближайшая станция метро?"},{"id":"price","fafa":"此:价?","zh":"这个多少钱？","en":"How much is this?","ja":"これはいくら？","ko":"이거 얼마예요?","fr":"Combien ça coûte ?","de":"Was kostet das?","es":"¿Cuánto cuesta esto?","ru":"Сколько это стоит?"},{"id":"he-said","fafa":"彼→言:«吾将→回»","zh":"他说：“我会回来的。”","en":"He said, \"I'll be back.\"","ja":"彼は「戻ってくる」と言った。","ko":"그는 \"다시 돌아올 거야\"라고 말했다.","fr":"Il a dit : « Je reviendrai. »","de":"Er sagte: „Ich komme zurück.“","es":"Dijo: «Volveré».","ru":"Он сказал: «Я вернусь»."},{"id":"postponed","fafa":"会→延→下周1","zh":"会议推迟到下周一。","en":"The meeting has been postponed to next Monday.","ja":"会議は来週月曜日に延期された。","ko":"회의가 다음 주 월요일로 연기되었다.","fr":"La réunion a été reportée à lundi prochain.","de":"Das Treffen wurde auf nächsten Montag verschoben.","es":"La reunión se ha aplazado al próximo lunes.","ru":"Встречу перенесли на следующий понедельник."},{"id":"coffee","fafa":"请#1☕","zh":"请给我一杯咖啡。","en":"One coffee, please.","ja":"コーヒーを一杯ください。","ko":"커피 한 잔 주세요.","fr":"Un café, s'il vous plaît.","de":"Einen Kaffee, bitte.","es":"Un café, por favor.","ru":"Один кофе, пожалуйста."},{"id":"quick-fox","fafa":"快棕🦊→跃→懒🐶","zh":"敏捷的棕色狐狸跳过了那只懒狗。","en":"The quick brown fox jumps over the lazy dog.","ja":"素早い茶色の狐が怠け者の犬を飛び越えた。","ko":"빠른 갈색 여우가 게으른 개를 뛰어넘었다.","fr":"Le rapide renard brun saute par-dessus le chien paresseux.","de":"Der schnelle braune Fuchs springt über den faulen Hund.","es":"El rápido zorro marrón salta sobre el perro perezoso.","ru":"Быстрая коричневая лиса прыгает через ленивую собаку."},{"id":"early-bird","fafa":"早🐦→得🪱","zh":"早起的鸟儿有虫吃。","en":"The early bird catches the worm.","ja":"早起きの鳥は虫を捕まえる。","ko":"일찍 일어나는 새가 벌레를 잡는다.","fr":"Qui se lève tôt attrape le ver.","de":"Der frühe Vogel fängt den Wurm.","es":"El pájaro madrugador atrapa el gusano.","ru":"Ранняя птичка ловит червяка."},{"id":"no-pain","fafa":"¬苦∴¬获","zh":"不劳无获。","en":"No pain, no gain.","ja":"苦なくして得なし。","ko":"고통 없이는 얻음도 없다.","fr":"On n'a rien sans rien.","de":"Ohne Fleiß kein Preis.","es":"Sin esfuerzo no hay recompensa.","ru":"Без труда не выловишь и рыбку из пруда."},{"id":"practice","fafa":"熟→生巧","zh":"熟能生巧。","en":"Practice makes perfect.","ja":"習うより慣れろ。","ko":"연습이 완벽을 만든다.","fr":"C'est en forgeant qu'on devient forgeron.","de":"Übung macht den Meister.","es":"La práctica hace al maestro.","ru":"Повторение — мать учения."},{"id":"said-easier","fafa":"言:易;行:难","zh":"说来容易做来难。","en":"Easier said than done.","ja":"言うは易く行うは難し。","ko":"말하기는 쉬워도 행하기는 어렵다.","fr":"Plus facile à dire qu'à faire.","de":"Reden ist leichter als Tun.","es":"Más fácil decirlo que hacerlo.","ru":"Легче сказать, чем сделать."},{"id":"golden-rule","fafa":"己¬欲∴勿→施→人","zh":"己所不欲，勿施于人。","en":"Do not do to others what you would not want done to yourself.","ja":"己の欲せざる所は人に施すなかれ。","ko":"내가 원하지 않는 일을 남에게 하지 마라.","fr":"Ne fais pas à autrui ce que tu ne voudrais pas qu'on te fasse.","de":"Was du nicht willst, dass man dir tu, das füg auch keinem andern zu.","es":"No hagas a otros lo que no quieras para ti.","ru":"Не делай другим того, чего не хочешь себе."},{"id":"openai-model","fafa":"«OpenAI»→发新模型(能→解#100语)","zh":"OpenAI 发布了一款能理解 100 种语言的新模型。","en":"OpenAI released a new model that understands 100 languages.","ja":"OpenAIは100言語を理解できる新しいモデルを発表した。","ko":"OpenAI가 100개 언어를 이해하는 새 모델을 발표했다.","fr":"OpenAI a publié un nouveau modèle capable de comprendre 100 langues.","de":"OpenAI hat ein neues Modell veröffentlicht, das 100 Sprachen versteht.","es":"OpenAI lanzó un nuevo modelo capaz de entender 100 idiomas.","ru":"OpenAI выпустила новую модель, понимающую 100 языков."},{"id":"lights-off","fafa":"离时→请→关💡","zh":"离开时请关灯。","en":"Please turn off the lights when you leave.","ja":"出る時は電気を消してください。","ko":"나갈 때 불을 꺼 주세요.","fr":"Merci d'éteindre la lumière en partant.","de":"Bitte schalten Sie das Licht aus, wenn Sie gehen.","es":"Por favor, apaga la luz al salir.","ru":"Пожалуйста, выключай свет, когда уходишь."},{"id":"stock-down","fafa":"今 股市↓3%","zh":"今天股市下跌了 3%。","en":"The stock market fell 3% today.","ja":"今日、株式市場は3%下落した。","ko":"오늘 주식 시장이 3% 하락했다.","fr":"La Bourse a chuté de 3 % aujourd'hui.","de":"Die Börse ist heute um 3 % gefallen.","es":"Hoy la bolsa cayó un 3 %.","ru":"Сегодня рынок акций упал на 3 %."},{"id":"battery-low","fafa":"吾:📱电~尽","zh":"我手机快没电了。","en":"My phone battery is almost dead.","ja":"スマホの電池がもうすぐ切れる。","ko":"휴대폰 배터리가 거의 다 떨어졌다.","fr":"Mon téléphone n'a presque plus de batterie.","de":"Mein Handyakku ist fast leer.","es":"Mi móvil se está quedando sin batería.","ru":"У меня телефон почти разряжен."},{"id":"call-back","fafa":"10min后 请→回电→吾","zh":"十分钟后请给我回电话。","en":"Please call me back in ten minutes.","ja":"10分後に折り返し電話してください。","ko":"10분 후에 다시 전화해 주세요.","fr":"Rappelez-moi dans dix minutes, s'il vous plaît.","de":"Bitte rufen Sie mich in zehn Minuten zurück.","es":"Por favor, llámame en diez minutos.","ru":"Перезвоните мне через десять минут, пожалуйста."},{"id":"long-time-no-see","fafa":"久¬见!","zh":"好久不见！","en":"Long time no see!","ja":"久しぶり！","ko":"오랜만이야!","fr":"Ça fait longtemps !","de":"Lange nicht gesehen!","es":"¡Tanto tiempo sin verte!","ru":"Давно не виделись!"},{"id":"thanks","fafa":"谢汝!","zh":"谢谢！","en":"Thank you!","ja":"ありがとう！","ko":"고마워!","fr":"Merci !","de":"Danke!","es":"¡Gracias!","ru":"Спасибо!"}],"xuan":{"charPairs":[["吾等","卬輩"],["汝等","爾輩"],["彼等","渠輩"],["我们","朕曹"],["你们","爾曹"],["他们","渠曹"],["自己","躬"],["吾","卬"],["我","朕"],["汝","爾"],["你","爾"],["彼","渠"],["他","渠"],["她","伊"],["它","牠"],["己","躬"],["这个","斯個"],["此","斯"],["这","斯"],["那","恁"],["什么","乜"],["何","奚"],["谁","孰"],["哪里","邊處"],["哪儿","邊處"],["哪","邊"],["为什么","點解"],["为何","點解"],["怎么","點樣"],["怎样","點樣"],["如何","點樣"],["今天","兹朝"],["今日","兹日"],["明天","翌日"],["明日","翌日"],["昨天","曩日"],["昨日","曩日"],["今","兹"],["明","翌"],["昨","曩"],["周","週"],["日","曜"],["年","歲"],["时","辰"],["后","後"],["会议室","議廳"],["会议","集議"],["下周","來週"],["会","會"],["在","處"],["了","咗"],["们","哋"],["个","個"],["报告","奏稟"],["项目","企劃"],["进度","步伐"],["股市","券肆"],["模型","範式"],["地铁","隧"],["手机","掌匣"],["没有","冇"],["不是","非"],["已经","既"],["非常","頗"],["东西","嘢"],["不要","毋"],["爱","慕"],["知","悉"],["思","惟"],["言","曰"],["说","曰"],["问","詢"],["往","徂"],["去","徂"],["来","蒞"],["走","踱"],["食","啖"],["吃","啖"],["饮","啜"],["喝","啜"],["观","睇"],["看","睇"],["见","睹"],["予","畀"],["给","畀"],["发","頒"],["购","沽"],["买","沽"],["卖","鬻"],["议","磋"],["讨论","磋"],["谢","酬"],["关","閉"],["开","開"],["延","緩"],["推迟","緩"],["改","革"],["跃","踊"],["跳","踊"],["得","獲"],["获","膺"],["有","擁"],["回","復"],["回电","復電"],["回电话","復電"],["助","襄"],["帮","襄"],["等","俟"],["找","揾"],["想","忖"],["要","欲"],["作","營"],["做","營"],["是","係"],["有","擁"],["看","睇"],["读","誦"],["写","錄"],["学","習"],["教","誨"],["听","聆"],["睡","寐"],["死","歿"],["活","存"],["病","恙"],["医","療"],["请","懇"],["试","試"],["知","悉"],["离","別"],["进","躋"],["算","籌"],["能","堪"],["可","許"],["该","宜"],["必","定"],["愿","盼"],["欲","冀"],["须","亟"],["行","踐"],["解","悟"],["责","詰"],["施","貽"],["报","奏"],["告","稟"],["快","迅"],["懒","慵"],["棕","赭"],["早","夙"],["苦","荼"],["熟","諳"],["易","簡"],["难","艱"],["新","新"],["旧","舊"],["好","佳"],["坏","劣"],["大","巨"],["小","微"],["多","繁"],["少","寡"],["高","崇"],["低","卑"],["长","脩"],["短","促"],["远","遙"],["近","邇"],["贵","昂"],["便宜","廉"],["美","妍"],["冷","凜"],["热","燠"],["真","諦"],["假","偽"],["强","悍"],["弱","孱"],["蓝","靛"],["红","朱"],["最","極"],["更","愈"],["太","忒"],["很","頗"],["甚","頗"],["都","胥"],["皆","胥"],["也","亦"],["亦","亦"],["只","祇"],["仅","祇"],["已","既"],["正","方"],["曾","嘗"],["未","弗"],["将","擬"],["生","產"],["价","値"],["垫","氈"],["天","昊"],["地","坤"],["室","閣"],["家","宅"],["市","肆"],["型","範"],["力","勁"],["人","黎"],["事","務"],["书","冊"],["车","車"],["钱","錢"],["国","邦"],["城","邑"],["路","衢"],["水","沝"],["火","燄"],["山","嶽"],["河","川"],["海","溟"],["花","葩"],["猫","貓"],["狗","犬"],["鸟","禽"],["鱼","魚"],["雨","霪"],["湿","濡"],["尽","竭"],["巧","妙"],["语","語"],["诺","喏"],["电","電"],["今","兹"],["下","降"],["前","前"],["久","悠"],["不","毋"],["勿","毋"],["股","券"],["项","條"],["灯","燭"],["虫","蟲"],["咖啡","啡"],["世界","寰"],["苹果","蘋"],["香蕉","蕉"],["狐狸","狐"],["度","度"],["模","笵"]],"opMap":{"→":"↦","←":"↤",":":"∷","∧":"⊓","∨":"⊔","?":"¿","!":"¡","↔":"⇌","=":"≡",">":"≻","<":"≺","~":"∼","«":"⟪","»":"⟫","{":"⟦","}":"⟧","|":"∣","↑":"⇡","↓":"⇣"},"emojiMap":{"🐱":"貓","🐶":"犬","🦊":"狐","🐦":"禽","🪱":"蟲","🚇":"隧","💡":"燭","📱":"掌匣","☕":"啡","🌍":"寰","🍎":"蘋","🍌":"蕉","❤":"慕"},"sigilV1":"𝕱","sigilV2":"⟁"},"opCharsV1":"!#():;<=>?@{|}~«¬»…←↑→↓↔∈∧∨∴∵","opCharsV2":"#();@¡¬¿…↤↦⇌⇡⇣∈∣∴∵∷∼≡≺≻⊓⊔⟦⟧⟪⟫"};
+
+/* ============================================================
+ * 基础工具
+ * ============================================================ */
+const HAS_OWN = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const PUNCT_RE = /[\p{P}]/u;
+const LOWER_LANGS = new Set(["en", "fr", "de", "es", "ru"]);
+const ALL_OPS = new Set([...D.opCharsV1, ...D.opCharsV2]);
+const V2_ONLY_OPS = new Set([...D.opCharsV2].filter(c => !"¬∵∴∈@#;…()".includes(c)));
+
+function normKey(lang, s) { return LOWER_LANGS.has(lang) ? s.toLowerCase() : s; }
+
+/* ---------------- 玄书 seal / unseal ---------------- */
+const XUAN_SEAL_ITEMS = [
+  ...D.xuan.charPairs.map(([k, v]) => [k, v]),
+  ...Object.entries(D.xuan.opMap).map(([k, v]) => [k, v]),
+  ...Object.entries(D.xuan.emojiMap).map(([k, v]) => [k, v]),
+];
+const XUAN_UNSEAL_ITEMS = [
+  ...D.xuan.charPairs.map(([k, v]) => [v, k]),
+  ...Object.entries(D.xuan.opMap).map(([k, v]) => [v, k]),
+  ...Object.entries(D.xuan.emojiMap).map(([k, v]) => [v, k]),
+  [D.xuan.sigilV2, D.xuan.sigilV1],
+];
+
+function buildXuanIndex(items) {
+  const idx = new Map();
+  for (const [k, v] of items) {
+    const first = Array.from(k)[0];
+    if (!idx.has(first)) idx.set(first, []);
+    idx.get(first).push([k, v]);
+  }
+  for (const lst of idx.values()) lst.sort((a, b) => Array.from(b[0]).length - Array.from(a[0]).length);
+  return idx;
+}
+const SEAL_IDX = buildXuanIndex(XUAN_SEAL_ITEMS);
+const UNSEAL_IDX = buildXuanIndex(XUAN_UNSEAL_ITEMS);
+
+function applyXuanIndex(text, idx) {
+  const cps = Array.from(text || "");
+  let out = "", i = 0;
+  const n = cps.length;
+  while (i < n) {
+    const lst = idx.get(cps[i]);
+    let hit = null;
+    if (lst) {
+      for (const [k, v] of lst) {
+        const kc = Array.from(k);
+        let ok = kc.length <= n - i;
+        if (ok) for (let j = 0; j < kc.length; j++) if (cps[i + j] !== kc[j]) { ok = false; break; }
+        if (ok) { hit = [kc.length, v]; break; }
+      }
+    }
+    if (hit) { out += hit[1]; i += hit[0]; } else { out += cps[i]; i++; }
+  }
+  return out;
+}
+function seal(text) { return applyXuanIndex(text, SEAL_IDX); }
+function unseal(text) { return applyXuanIndex(text, UNSEAL_IDX); }
+
+function looksLikeV2(text) {
+  if (!text) return false;
+  if (text.includes(D.xuan.sigilV2)) return true;
+  for (const ch of text) if (V2_ONLY_OPS.has(ch)) return true;
+  for (const [k, v] of D.xuan.charPairs) if (k !== v && text.includes(v)) return true;
+  for (const v of Object.values(D.xuan.emojiMap)) if (text.includes(v)) return true;
+  return false;
+}
+
+/* ---------------- 词典索引 ---------------- */
+const SURFACE = {}, DISPLAY = {}, POS_OF = {};
+for (const l of D.langs) { SURFACE[l] = Object.create(null); DISPLAY[l] = Object.create(null); }
+for (const [fa, pos, forms] of D.entries) {
+  if (!HAS_OWN(POS_OF, fa)) POS_OF[fa] = pos;
+  for (const l of Object.keys(forms)) {
+    if (!SURFACE[l]) continue;
+    const parts = forms[l].split("|").map(s => s.trim()).filter(Boolean);
+    if (!parts.length) continue;
+    for (const p of parts.slice().reverse()) SURFACE[l][normKey(l, p)] = fa;
+    if (!HAS_OWN(DISPLAY[l], fa)) DISPLAY[l][fa] = parts[0];
+  }
+}
+
+const OP_DISPLAY = D.opDisplay;
+const EN_POSSESSIVE = D.enPossessive;
+const FINAL_PUNCT = D.finalPunct;
+const EN_OBJ = { i: "me", he: "him", she: "her", we: "us", they: "them" };
+
+/* ---------------- 短语表 ---------------- */
+const OP_KEEP = new Set(Array.from("→←:∧∨¬?!∵∴↔=><∈@#~«»{}()|…↑↓;"));
+function hkey(s) {
+  s = (s || "").normalize("NFKC").toLowerCase();
+  let out = "";
+  for (const ch of s) { if (/\s/.test(ch)) continue; if (PUNCT_RE.test(ch)) continue; out += ch; }
+  return out;
+}
+function fkey(s) {
+  s = (s || "").normalize("NFKC").toLowerCase();
+  let out = "";
+  for (const ch of s) {
+    if (/\s/.test(ch)) continue;
+    if (PUNCT_RE.test(ch) && !OP_KEEP.has(ch)) continue;
+    out += ch;
+  }
+  return out;
+}
+const PHRASE_TO_FAFA = {}, FAFA_TO_PHRASE = {};
+for (const s of D.samples) {
+  const fa = s.fafa, fk = fkey(fa), fk2 = fkey(seal(fa));
+  const addF = (k, l, t) => {
+    if (!FAFA_TO_PHRASE[k]) FAFA_TO_PHRASE[k] = {};
+    if (!HAS_OWN(FAFA_TO_PHRASE[k], l)) FAFA_TO_PHRASE[k][l] = t;
+  };
+  for (const l of Object.keys(s)) {
+    if (l === "id" || l === "fafa") continue;
+    if (!PHRASE_TO_FAFA[l]) PHRASE_TO_FAFA[l] = {};
+    PHRASE_TO_FAFA[l][hkey(s[l])] = fa;
+    addF(fk, l, s[l]);
+    addF(fk2, l, s[l]);
+  }
+}
+
+/* ============================================================
+ * 语言检测
+ * ============================================================ */
+const HINTS = {
+  en: new Set(["the","a","an","is","are","am","was","were","you","and","of","to","i","my","it","this","that","what","where","how","not","will","please","with"]),
+  fr: new Set(["le","la","les","un","une","des","est","et","je","tu","il","elle","nous","vous","pas","dans","sur","avec","ce","qui","que","pour"]),
+  de: new Set(["der","die","das","ein","eine","ist","sind","und","ich","du","er","sie","nicht","mit","auf","zu","im","am","wer","wie","wo","bitte"]),
+  es: new Set(["el","la","los","las","un","una","es","son","y","yo","tú","él","ella","que","en","por","para","con","sobre","no","cómo","dónde","qué"]),
+};
+const WORD_SETS = {};
+for (const l of ["en", "fr", "de", "es"]) {
+  const st = new Set();
+  for (const k of Object.keys(SURFACE[l])) if (Array.from(k).length > 1 && !k.includes(" ")) st.add(k);
+  for (const w of HINTS[l]) st.add(w);
+  WORD_SETS[l] = st;
+}
+function detectLang(text) {
+  const s = text || "";
+  for (const ch of s) {
+    const o = ch.codePointAt(0);
+    if (o >= 0x3040 && o <= 0x30FF) return "ja";
+    if ((o >= 0xAC00 && o <= 0xD7A3) || (o >= 0x1100 && o <= 0x11FF)) return "ko";
+    if (o >= 0x0400 && o <= 0x04FF) return "ru";
+    if (o >= 0x0600 && o <= 0x06FF) return "ar";
+  }
+  for (const ch of s) { const o = ch.codePointAt(0); if (o >= 0x4E00 && o <= 0x9FFF) return "zh"; }
+  const words = s.toLowerCase().match(/[a-zA-ZÀ-ÿ']+/g) || [];
+  if (!words.length) return "en";
+  const order = ["en", "fr", "de", "es"];
+  let best = "en", bestScore = 0;
+  for (const l of order) {
+    let sc = 0;
+    for (const w of words) if (WORD_SETS[l].has(w)) sc++;
+    if (sc > bestScore) { bestScore = sc; best = l; }
+  }
+  return bestScore > 0 ? best : "en";
+}
+
+/* ============================================================
+ * 编码：人类语言 → FaFa（对照 fafa/rulemt.py）
+ * ============================================================ */
+const DIGITS = { "零":0,"〇":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+function cnInt(s) {
+  if (!s) return null;
+  const arr = Array.from(s);
+  if (arr.every(c => HAS_OWN(DIGITS, c))) {
+    let t = "";
+    for (const c of arr) t += DIGITS[c];
+    return parseInt(t, 10);
+  }
+  if (s.split("十").length === 2) {
+    const [a, b] = s.split("十");
+    let tens = 1;
+    if (a) { if (!HAS_OWN(DIGITS, a)) return null; tens = DIGITS[a]; }
+    let ones = 0;
+    if (b) { if (!HAS_OWN(DIGITS, b)) return null; ones = DIGITS[b]; }
+    return tens * 10 + ones;
+  }
+  return null;
+}
+
+const ZH_TIME_RE = /(上午|早上|早晨|凌晨|中午|下午|傍晚|晚上|今晚|明晚|昨晚)?\s*(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*[点點时時](半|[零〇一二两三四五六七八九十\d]{1,3}分?)?/g;
+const EN_TIME_RE = /\b(\d{1,2})\s*(?::\s*(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/gi;
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+function zhTimeSub(m, mod, hh, mm) {
+  mod = mod || ""; mm = mm || "";
+  const h0 = /^\d+$/.test(hh) ? parseInt(hh, 10) : cnInt(hh);
+  if (h0 === null) return m;
+  let h = h0;
+  if (["下午","傍晚","晚上","今晚","明晚","昨晚"].includes(mod) && h < 12) h += 12;
+  let mi = 0;
+  if (mm === "半") mi = 30;
+  else if (mm) {
+    const mm2 = mm.replace(/分$/, "");
+    mi = /^\d+$/.test(mm2) ? parseInt(mm2, 10) : (cnInt(mm2) || 0);
+  }
+  return mi ? `${h}h${pad2(mi)}` : String(h);
+}
+function enTimeSub(m, hh, mm, tag) {
+  let h = parseInt(hh, 10), mi = parseInt(mm || 0, 10);
+  const t = tag.replace(/\./g, "").toLowerCase();
+  if (t === "pm" && h < 12) h += 12;
+  if (t === "am" && h === 12) h = 0;
+  return mi ? `${h}h${pad2(mi)}` : String(h);
+}
+function zhPrepare(text) {
+  let s = text.replace(ZH_TIME_RE, zhTimeSub);
+  s = s.replace(/[零〇一二两三四五六七八九十]{1,3}/g, m => { const v = cnInt(m); return v !== null ? String(v) : m; });
+  return s;
+}
+
+const EN_CONTRACTIONS = [
+  [/\bcan'?t\b|\bcannot\b/g, " can not "],
+  [/\bwon'?t\b/g, " will not "],
+  [/\b(?:don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t|weren'?t|haven'?t|hasn'?t|hadn'?t|mustn'?t|needn'?t|shan'?t|wouldn'?t|shouldn'?t|couldn'?t)\b/g, " not "],
+  [/\bn'?t\b/g, " not"],
+  [/'ll\b/g, " will"],
+  [/'re\b/g, " are"],
+  [/'ve\b/g, " have"],
+  [/'m\b/g, " am"],
+  [/'s\b/g, " : "],
+  [/'d\b/g, " would"],
+];
+const EN_IS = new Set(["is","am","are","was","were","be","been","being"]);
+const EN_PREPS = new Set(["on","in","at","to","of","under","near","with","for"]);
+const FR_ELIDE = [["j'","je "],["n'","ne "],["l'","le "],["d'","de "],["qu'","que "],["t'",""],["m'",""],["s'",""],["c'","ce "]];
+const STOP = {
+  zh: new Set(),
+  en: new Set(["a","an","the","to","do","does","did","there","here"]),
+  fr: new Set(["je","tu","il","elle","nous","vous","ils","elles","le","la","les","un","une","des","ne","se","ce","que","qui","on"]),
+  de: new Set(["der","die","das","den","dem","des","ein","eine","einen","einem","einer","es","man","zu","im","am","zum","zur"]),
+  es: new Set(["el","la","los","las","un","una","unos","unas","lo","de","que","se","le","les","y","e"]),
+  pt: new Set(["o","a","os","as","um","uma","de","do","da","que","e"]),
+  it: new Set(["il","lo","la","i","gli","le","un","una","di","che","e"]),
+  ja: new Set(Array.from("がをはへねよさ")),
+};
+const KO_JOSA = ["에서","에게","까지","부터","으로","한테","보다","처럼","이","가","은","는","을","를","에","의","도","와","과","로","만","요","다","고","며","서","나","지만","게"];
+
+function maxKeyLen(d) { let m = 1; for (const k of Object.keys(d)) { const L = Array.from(k).length; if (L > m) m = L; } return m; }
+const SURF_MAXLEN = {};
+for (const l of D.langs) SURF_MAXLEN[l] = maxKeyLen(SURFACE[l]);
+
+function lookupLongest(cps, i, d, maxlen) {
+  for (let L = Math.min(maxlen, cps.length - i); L >= 1; L--) {
+    const piece = cps.slice(i, i + L).join("");
+    if (!piece.trim()) continue;
+    if (HAS_OWN(d, piece)) return [d[piece], L];
+  }
+  return null;
+}
+
+function encodeCjkLike(text, lang) {
+  const d = SURFACE[lang];
+  const maxlen = SURF_MAXLEN[lang] || 1;
+  const cps = Array.from(text);
+  const out = [];
+  let unk = [];
+  const flushUnk = () => {
+    if (unk.length) {
+      const piece = unk.join("").trim();
+      if (piece) out.push("«" + piece + "»");
+      unk = [];
+    }
+  };
+  let i = 0; const n = cps.length;
+  while (i < n) {
+    const ch = cps[i];
+    if (/\s/.test(ch)) { flushUnk(); i++; continue; }
+    if (/[0-9]/.test(ch)) {
+      flushUnk();
+      let j = i, buf = "";
+      while (j < n && (/[0-9]/.test(cps[j]) || ((cps[j] === ":" || cps[j] === "：") && j + 1 < n && /[0-9]/.test(cps[j + 1])))) { buf += cps[j]; j++; }
+      out.push(buf.replace(/：/g, ":"));
+      i = j; continue;
+    }
+    if (ch === "«" || ch === "»") { flushUnk(); out.push(ch); i++; continue; }
+    if (ch === "?" || ch === "？") { flushUnk(); out.push("?"); i++; continue; }
+    if (ch === "!" || ch === "！") { flushUnk(); out.push("!"); i++; continue; }
+    if ("。，、；：,.;:()（）“”\"‘’…—-".includes(ch)) { flushUnk(); i++; continue; }
+    if (lang === "zh" && "个位次件张只条本杯些".includes(ch)) { i++; continue; }
+    if (lang === "zh" && "着了吗呢吧啊呀嘛哦哈得".includes(ch)) { if (ch === "吗") { flushUnk(); out.push("?"); } i++; continue; }
+    if (lang === "zh" && ch === "的") { flushUnk(); out.push(":"); i++; continue; }
+    if (lang === "zh" && "上里中下".includes(ch) && out.length && out[out.length - 1] === "@") { i++; continue; }
+    if (lang === "ja" && STOP.ja.has(ch)) { i++; continue; }
+    const hit = lookupLongest(cps, i, d, maxlen);
+    if (hit) {
+      let fa = hit[0], L = hit[1];
+      const piece = cps.slice(i, i + L).join("");
+      if (lang === "zh" && piece === "会") {
+        const prev = out.length ? out[out.length - 1] : "";
+        if (prev !== "开" && prev !== "闭" && !/^\d+$/.test(prev)) fa = "将";
+      }
+      flushUnk();
+      out.push(fa);
+      i += L; continue;
+    }
+    unk.push(ch); i++;
+  }
+  flushUnk();
+  return out;
+}
+
+function stemEn(w, d) {
+  const cands = [];
+  if (w.endsWith("ies") && w.length > 3) cands.push(w.slice(0, -3) + "y");
+  if (w.endsWith("es") && w.length > 2) { cands.push(w.slice(0, -2)); cands.push(w.slice(0, -1)); }
+  if (w.endsWith("s") && w.length > 1) cands.push(w.slice(0, -1));
+  if (w.endsWith("ing") && w.length > 3) {
+    const base = w.slice(0, -3);
+    cands.push(base); cands.push(base + "e");
+    if (base.length > 2 && base[base.length - 1] === base[base.length - 2]) cands.push(base.slice(0, -1));
+  }
+  if (w.endsWith("ed") && w.length > 2) {
+    const base = w.slice(0, -2);
+    cands.push(base); cands.push(base + "e"); cands.push(w.slice(0, -1));
+  }
+  for (const c of cands) if (HAS_OWN(d, c)) return d[c];
+  return null;
+}
+
+function encodeSpaced(text, lang) {
+  const d = SURFACE[lang];
+  let s = text.toLowerCase();
+  if (lang === "en") {
+    s = s.replace(/’/g, "'");
+    for (const [pat, rep] of EN_CONTRACTIONS) s = s.replace(pat, rep);
+  }
+  if (lang === "fr") {
+    s = s.replace(/’/g, "'");
+    for (const [a, b] of FR_ELIDE) s = s.split(a).join(b);
+  }
+  if (lang === "ar") s = s.replace(/[\u064B-\u0652]/g, "");
+  s = s.replace(/[«»"“”‘’()（）\[\]]/g, " ");
+
+  const rawTokens = s.match(/[^\s,.;:!?¿¡،؛。？！]+|[?؟!！]/g) || [];
+  const stop = STOP[lang] || new Set();
+
+  const multi = {};
+  let maxWords = 1;
+  for (const k of Object.keys(d)) {
+    if (k.includes(" ")) { multi[k] = d[k]; const w = k.split(" ").length; if (w > maxWords) maxWords = w; }
+  }
+
+  const out = [];
+  let i = 0; const n = rawTokens.length;
+  while (i < n) {
+    const tok = rawTokens[i];
+    if (tok === "?" || tok === "؟") { out.push("?"); i++; continue; }
+    if (tok === "!" || tok === "！") { out.push("!"); i++; continue; }
+    let matched = false;
+    if (Object.keys(multi).length) {
+      for (let wcnt = Math.min(maxWords, n - i); wcnt >= 2; wcnt--) {
+        const phrase = rawTokens.slice(i, i + wcnt).join(" ");
+        if (HAS_OWN(multi, phrase)) { out.push(multi[phrase]); i += wcnt; matched = true; break; }
+      }
+    }
+    if (matched) continue;
+    if (lang === "en" && EN_IS.has(tok)) {
+      const nxt = i + 1 < n ? rawTokens[i + 1] : "";
+      if (!nxt || EN_PREPS.has(nxt) || nxt.endsWith("ing") || stop.has(nxt)) { i++; continue; }
+      out.push("\x00IS"); i++; continue;
+    }
+    if (stop.has(tok)) { i++; continue; }
+    if (tok === "of") { out.push(":"); i++; continue; }
+    if (HAS_OWN(d, tok)) { out.push(d[tok]); i++; continue; }
+    if (lang === "en") { const st = stemEn(tok, d); if (st) { out.push(st); i++; continue; } }
+    if (lang === "ko") {
+      let done = false;
+      for (const j of KO_JOSA) {
+        if (tok.endsWith(j) && tok.length > j.length) {
+          const base = tok.slice(0, -j.length);
+          if (HAS_OWN(d, base)) { out.push(d[base]); done = true; break; }
+          if (HAS_OWN(d, base + "다")) { out.push(d[base + "다"]); done = true; break; }
+        }
+      }
+      if (done) { i++; continue; }
+    }
+    if (lang === "ar") {
+      const t2 = tok;
+      if (t2.startsWith("ال") && HAS_OWN(d, t2.slice(2))) { out.push(d[t2.slice(2)]); i++; continue; }
+      if (t2.startsWith("و") && t2.length > 2 && HAS_OWN(d, t2.slice(1))) { out.push("∧"); out.push(d[t2.slice(1)]); i++; continue; }
+      if (t2.startsWith("و") && t2.length > 2 && t2.slice(1).startsWith("ال") && HAS_OWN(d, t2.slice(3))) { out.push("∧"); out.push(d[t2.slice(3)]); i++; continue; }
+    }
+    out.push("«" + tok + "»");
+    i++;
+  }
+
+  const res = [];
+  for (let k = 0; k < out.length; k++) {
+    const t = out[k];
+    if (t === "\x00IS") {
+      const nxt = out.slice(k + 1).find(x => x !== "»" && x !== "«");
+      if (nxt === undefined || nxt === "?" || nxt === "!" || nxt === "¬") continue;
+      res.push(POS_OF[nxt] === "adj" ? "=" : ":");
+    } else res.push(t);
+  }
+  return res;
+}
+
+const ABBRS = ["p.m.", "a.m.", "P.M.", "A.M.", "e.g.", "i.e."];
+const SENT_SPLIT_RE = /([。！？!?]+|\.(?=\s|$))/;
+function splitSentences(text) {
+  let norm = text.trim();
+  for (const abbr of ABBRS) norm = norm.split(abbr).join(abbr.replace(/\./g, "\u2024"));
+  const parts = norm.split(SENT_SPLIT_RE);
+  const out = [];
+  let i = 0;
+  while (i < parts.length) {
+    const body = (parts[i] || "").replace(/\u2024/g, ".");
+    const punct = parts[i + 1] || "";
+    i += 2;
+    if (body.trim()) {
+      let p = "";
+      if (/[?？¿]/.test(punct)) p = "?";
+      else if (/[!！]/.test(punct)) p = "!";
+      out.push([body.trim(), p]);
+    }
+  }
+  if (!out.length) out.push([text.trim(), ""]);
+  return out;
+}
+
+function clockSub(m, hh, mm) {
+  const h = parseInt(hh, 10), mi = parseInt(mm, 10);
+  return mi ? `${h}h${pad2(mi)}` : String(h);
+}
+
+function encode(text, lang) {
+  const src = (text || "").trim();
+  if (!src) throw new Error("待转写文本为空");
+  if (!lang || lang === "auto") lang = detectLang(src);
+  const sentences = [];
+  for (const [body0, punct] of splitSentences(src)) {
+    const pb = PHRASE_TO_FAFA[lang] || {};
+    const hk = hkey(body0);
+    let hit = HAS_OWN(pb, hk) ? pb[hk] : null;
+    if (hit) {
+      if (punct && hit.slice(-1) !== punct) hit = hit + punct;
+      sentences.push(hit);
+      continue;
+    }
+    let body = body0;
+    if (lang === "en") body = body.replace(EN_TIME_RE, enTimeSub);
+    body = body.replace(/(?<!\d)(\d{1,2})[:：](\d{2})(?!\d)/g, clockSub);
+    let tokens;
+    if (lang === "zh") tokens = encodeCjkLike(zhPrepare(body), "zh");
+    else if (lang === "ja") tokens = encodeCjkLike(body, "ja");
+    else tokens = encodeSpaced(body, lang);
+    if (punct) tokens = tokens.concat([punct]);
+    sentences.push(tokens.filter(t => t).join(" "));
+  }
+  return sentences.filter(s => s).join(" ");
+}
+
+/* ============================================================
+ * 译码：FaFa → 人类语言（对照 fafa/rulemt.py）
+ * ============================================================ */
+const VOCAB = new Set();
+for (const [fa] of D.entries) if (Array.from(fa).length <= 3) VOCAB.add(fa);
+
+function lexFafa(text) {
+  const cps = Array.from((text || "").trim());
+  let start = 0;
+  if (cps[0] === D.xuan.sigilV1 || cps[0] === D.xuan.sigilV2) start = 1;
+  let i = start;
+  while (i < cps.length && /\s/.test(cps[i])) i++;
+  const out = [];
+  const n = cps.length;
+  while (i < n) {
+    const ch = cps[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === "«") {
+      let j = i + 1, buf = "";
+      while (j < n && cps[j] !== "»") { buf += cps[j]; j++; }
+      if (j >= n) { out.push(buf); break; }
+      out.push(buf); i = j + 1; continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i, buf = "";
+      while (j < n && (/[0-9]/.test(cps[j]) || (cps[j] === ":" && j + 1 < n && /[0-9]/.test(cps[j + 1])))) { buf += cps[j]; j++; }
+      out.push(buf); i = j; continue;
+    }
+    if (/[A-Za-z]/.test(ch)) {
+      let j = i, buf = "";
+      while (j < n && /[A-Za-z0-9\-_.]/.test(cps[j])) { buf += cps[j]; j++; }
+      out.push(buf); i = j; continue;
+    }
+    if (ALL_OPS.has(ch)) { out.push(ch); i++; continue; }
+    if (ch.codePointAt(0) >= 0x1F000) { out.push(ch); i++; continue; }
+    let hit = null;
+    for (let L = Math.min(3, n - i); L >= 1; L--) {
+      const piece = cps.slice(i, i + L).join("");
+      if (VOCAB.has(piece)) { hit = piece; break; }
+    }
+    if (hit) { out.push(hit); i += Array.from(hit).length; } else { out.push(ch); i++; }
+  }
+  return out;
+}
+
+function ph(tok, lang) {
+  if (HAS_OWN(OP_DISPLAY, tok)) {
+    const m = OP_DISPLAY[tok];
+    return HAS_OWN(m, lang) ? m[lang] : (HAS_OWN(m, "en") ? m.en : tok);
+  }
+  const w = DISPLAY[lang] ? DISPLAY[lang][tok] : undefined;
+  if (w !== undefined) return w;
+  const en = DISPLAY.en[tok];
+  return en !== undefined ? en : tok;
+}
+
+function decodeGloss(tokens, lang) {
+  const compact = lang === "zh";
+  const out = [];
+  const n = tokens.length;
+  for (let i = 0; i < n; i++) {
+    const tok = tokens[i];
+    const nxt = i + 1 < n ? tokens[i + 1] : "";
+    const nxt2 = i + 2 < n ? tokens[i + 2] : "";
+    if (lang === "en" && HAS_OWN(EN_POSSESSIVE, tok) && nxt === ":" && POS_OF[nxt2] === "n") {
+      out.push(EN_POSSESSIVE[tok]); i++; continue;
+    }
+    if (tok === "→") continue;
+    if (tok === ":") {
+      if (lang === "en") out.push(POS_OF[nxt] === "adj" ? "is" : "of");
+      else if (lang === "zh") out.push(POS_OF[nxt] === "adj" ? "是" : "的");
+      else out.push(ph(tok, lang));
+      continue;
+    }
+    if (tok === "=") { out.push(lang === "zh" ? "是" : ph(tok, lang)); continue; }
+    if (tok === "?" || tok === "!") {
+      const mark = ph(tok, lang);
+      if (compact) out.push(mark);
+      else { if (out.length) out[out.length - 1] = out[out.length - 1] + mark; else out.push(mark); }
+      continue;
+    }
+    let w = ph(tok, lang);
+    if (w) {
+      if (lang === "en" && HAS_OWN(EN_POSSESSIVE, tok) && i > 0 && POS_OF[tokens[i - 1]] === "v") {
+        const low = w.toLowerCase();
+        if (HAS_OWN(EN_OBJ, low)) w = EN_OBJ[low];
+      }
+      out.push(w);
+    }
+  }
+  let text;
+  if (compact) text = out.join("");
+  else {
+    text = out.join(" ").replace(/\s+/g, " ").trim();
+    text = text.replace(/\bi\b/g, "I");
+    if (text) text = text[0].toUpperCase() + text.slice(1);
+  }
+  if (text && !".!?。！？؟".includes(text.slice(-1))) text += (FINAL_PUNCT[lang] || ".");
+  return text;
+}
+
+function decode(fafaText, lang) {
+  const raw = (fafaText || "").trim();
+  const src = looksLikeV2(raw) ? unseal(raw) : raw;
+  if (!src) throw new Error("待译码的 FaFa 文本为空");
+  if (!D.langs.includes(lang) && lang !== "pt" && lang !== "it") lang = "zh";
+  const table = FAFA_TO_PHRASE[fkey(raw)] || FAFA_TO_PHRASE[fkey(src)];
+  if (table) {
+    if (HAS_OWN(table, lang)) return table[lang];
+    if (HAS_OWN(table, "zh")) return table.zh;
+    if (HAS_OWN(table, "en")) return table.en;
+  }
+  return decodeGloss(lexFafa(src), lang);
+}
+
+/* ---------------- FaFa 形态判断（用于自动方向） ---------------- */
+const PAIR_OPEN = { "«": "»", "{": "}", "(": ")", "⟪": "⟫", "⟦": "⟧" };
+const PAIR_CLOSE = { "»": "«", "}": "{", ")": "(", "⟫": "⟪", "⟧": "⟦" };
+function looksLikeFafa(text) {
+  const s = (text || "").trim();
+  if (!s) return false;
+  if (s[0] === D.xuan.sigilV1 || s[0] === D.xuan.sigilV2) return true;
+  let hasOp = false, hasEmoji = false;
+  for (const ch of s) {
+    if (ALL_OPS.has(ch)) hasOp = true;
+    if (ch.codePointAt(0) >= 0x1F000) hasEmoji = true;
+  }
+  if (!(hasOp || hasEmoji)) return false;
+  const stack = [];
+  for (const ch of s) {
+    if (HAS_OWN(PAIR_OPEN, ch)) stack.push(ch);
+    else if (HAS_OWN(PAIR_CLOSE, ch)) {
+      if (!stack.length || stack[stack.length - 1] !== PAIR_CLOSE[ch]) return false;
+      stack.pop();
+    }
+  }
+  return stack.length === 0;
+}
+
+/* ---------------- 对外统一入口（多行） ---------------- */
+function translateText(input, opts) {
+  const lines = (input || "").replace(/\r\n/g, "\n").split("\n");
+  const results = [];
+  let detLen = 0, dirs = new Set(), langsSeen = new Set();
+  for (const line of lines) {
+    const s = line.trim();
+    if (!s) { results.push(""); continue; }
+    let dir = opts.dir;
+    if (dir === "auto") dir = looksLikeFafa(s) ? "decode" : "encode";
+    dirs.add(dir);
+    try {
+      if (dir === "decode") {
+        const target = (!opts.lang || opts.lang === "auto") ? "zh" : opts.lang;
+        results.push(decode(s, target));
+        langsSeen.add(target);
+      } else {
+        let out = encode(s, opts.lang || "auto");
+        const src = (!opts.lang || opts.lang === "auto") ? detectLang(s) : opts.lang;
+        langsSeen.add(src);
+        if (opts.script === "v2") out = seal(out);
+        results.push(out);
+        detLen += out.length;
+      }
+    } catch (e) {
+      results.push("⚠ " + e.message);
+    }
+  }
+  return { text: results.join("\n"), dirs, langsSeen };
+}
+
+/* ============================================================
+ * 页面交互
+ * ============================================================ */
+const LANG_NAMES = { zh:"中文", en:"English", ja:"日本語", ko:"한국어", fr:"Français", de:"Deutsch", es:"Español", ru:"Русский", ar:"العربية", pt:"Português", it:"Italiano" };
+const $ = id => document.getElementById(id);
+const state = { lang: "auto", script: "v1", dir: "auto" };
+let lastOut = "";
+
+function fillLangSelect() {
+  const sel = $("lang");
+  const auto = document.createElement("option");
+  auto.value = "auto"; auto.textContent = "自动识别（推荐）";
+  sel.appendChild(auto);
+  for (const l of D.langs) {
+    const o = document.createElement("option");
+    o.value = l; o.textContent = `${LANG_NAMES[l] || l} · ${l}`;
+    sel.appendChild(o);
+  }
+  for (const l of ["pt", "it"]) {
+    const o = document.createElement("option");
+    o.value = l; o.textContent = `${LANG_NAMES[l] || l} · ${l}（仅样例）`;
+    sel.appendChild(o);
+  }
+}
+
+function updateHints(dir, dirs, langsObj) {
+  const dirHint = $("dirHint"), inHint = $("inHint");
+  if (!dirs.size) { dirHint.textContent = ""; inHint.textContent = "任意语言或 FaFa，自动识别方向"; return; }
+  const parts = [];
+  for (const d of dirs) {
+    if (d === "decode") {
+      const tgts = [...langsObj.langsSeen].map(l => LANG_NAMES[l] || l).join(" / ");
+      parts.push(`译码 → ${tgts || "中文"}`);
+    } else {
+      const srcs = [...langsObj.langsSeen].map(l => LANG_NAMES[l] || l).join(" / ");
+      parts.push(`编码 ${srcs} → FaFa${state.script === "v2" ? "·玄书" : "·标准"}`);
+    }
+  }
+  dirHint.textContent = parts.join(" ｜ ");
+  inHint.textContent = dirs.has("decode") ? "检测到 FaFa，自动反封印并译码" : "检测到人类语言，自动识别语种并编码";
+}
+
+function run() {
+  const raw = $("input").value;
+  const out = $("output");
+  if (!raw.trim()) {
+    lastOut = "";
+    out.textContent = "转换结果会显示在这里";
+    out.classList.add("empty");
+    $("dirHint").textContent = "";
+    $("outMeta").textContent = "";
+    $("inHint").textContent = "任意语言或 FaFa，自动识别方向";
+    return;
+  }
+  const r = translateText(raw, state);
+  lastOut = r.text;
+  out.textContent = r.text;
+  out.classList.remove("empty");
+  updateHints(state.dir, r.dirs, r);
+  const lines = raw.split("\n").filter(x => x.trim()).length;
+  $("outMeta").textContent = `${lines} 行 · ${lastOut.replace(/\s/g, "").length} 个字符`;
+}
+
+function setDir(d) {
+  state.dir = d;
+  $("dir").value = d;
+  const decoding = d === "decode";
+  $("scriptSeg").querySelectorAll("button").forEach(b => { b.disabled = decoding; });
+  $("scriptLabel").style.opacity = decoding ? ".45" : "1";
+  $("langLabel").textContent = decoding ? "译码目标语言" : (d === "encode" ? "源语言" : "语言（编码源 / 译码目标）");
+  run();
+}
+
+function bind() {
+  fillLangSelect();
+  const input = $("input");
+  input.addEventListener("input", run);
+  $("lang").addEventListener("change", e => { state.lang = e.target.value; run(); });
+  $("dir").addEventListener("change", e => setDir(e.target.value));
+  $("scriptSeg").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-script]");
+    if (!btn || btn.disabled) return;
+    state.script = btn.dataset.script;
+    $("scriptSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === btn));
+    run();
+  });
+  $("clearBtn").addEventListener("click", () => { input.value = ""; run(); input.focus(); });
+  $("copyBtn").addEventListener("click", async () => {
+    if (!lastOut) return;
+    const btn = $("copyBtn");
+    try {
+      await navigator.clipboard.writeText(lastOut);
+      btn.textContent = "已复制 ✓"; btn.classList.add("ok");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = lastOut; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); btn.textContent = "已复制 ✓"; btn.classList.add("ok"); }
+      catch (e2) { btn.textContent = "复制失败"; }
+      document.body.removeChild(ta);
+    }
+    setTimeout(() => { btn.textContent = "复制结果"; btn.classList.remove("ok"); }, 1600);
+  });
+  input.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); }
+  });
+}
+
+/* ---------------- 示例与表格 ---------------- */
+function renderExamples() {
+  const box = $("examples");
+  const picks = [
+    { label: "猫在垫子上。", text: "猫在垫子上。", lang: "auto", dir: "auto" },
+    { label: "I love you.", text: "I love you.", lang: "auto", dir: "auto" },
+    { label: "今天下午三点…（会议）", text: "今天下午三点，我们在会议室讨论新项目的进度。", lang: "auto", dir: "auto" },
+    { label: "请发报告（英文）", text: "Please send me the report before Friday.", lang: "auto", dir: "auto" },
+    { label: "🐱@垫（译码）", text: "🐱@垫", lang: "en", dir: "decode" },
+    { label: "卬↦慕↦爾（玄书译码）", text: "卬↦慕↦爾", lang: "zh", dir: "decode" },
+    { label: "我明天去北京开会。（词典通路）", text: "我明天去北京开会。", lang: "auto", dir: "auto" },
+  ];
+  for (const p of picks) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = p.label;
+    b.addEventListener("click", () => {
+      $("input").value = p.text;
+      state.lang = p.lang; $("lang").value = p.lang;
+      setDir(p.dir);
+      $("input").focus();
+    });
+    box.appendChild(b);
+  }
+}
+
+function renderTable() {
+  const tbody = $("sampleRows");
+  for (let i = 0; i < D.samples.length; i++) {
+    const s = D.samples[i];
+    const tr = document.createElement("tr");
+    const cells = [];
+    const idx = document.createElement("td"); idx.textContent = String(i + 1); cells.push(idx);
+    const c1 = document.createElement("td");
+    const code1 = document.createElement("span"); code1.className = "code"; code1.textContent = s.fafa; c1.appendChild(code1); cells.push(c1);
+    const c2 = document.createElement("td");
+    const code2 = document.createElement("span"); code2.className = "v2code"; code2.textContent = seal(s.fafa); c2.appendChild(code2); cells.push(c2);
+    for (const key of ["zh", "en"]) {
+      const td = document.createElement("td");
+      const sp = document.createElement("span"); sp.textContent = s[key] || ""; td.appendChild(sp); cells.push(td);
+    }
+    for (const c of cells) tr.appendChild(c);
+    tr.style.cursor = "pointer";
+    tr.title = "点击填入翻译器";
+    tr.addEventListener("click", () => {
+      $("input").value = s.zh;
+      state.lang = "zh"; $("lang").value = "zh";
+      setDir("auto");
+      document.getElementById("trans").scrollIntoView({ behavior: "smooth" });
+    });
+    tbody.appendChild(tr);
+  }
+}
+
+function renderOps() {
+  const box = $("opMapList");
+  for (const [k, v] of Object.entries(D.xuan.opMap)) {
+    const sp = document.createElement("span");
+    sp.className = "op";
+    const b = document.createElement("b"); b.textContent = k;
+    sp.appendChild(b);
+    const mid = document.createElement("span");
+    mid.textContent = " ⇒ " + v;
+    mid.style.color = "var(--ink2)";
+    sp.appendChild(mid);
+    box.appendChild(sp);
+  }
+}
+
+function boot() {
+  if (!D) return;
+  $("statSamples").textContent = String(D.samples.length);
+  $("statEntries").textContent = String(D.entries.length);
+  $("statLangs").textContent = String(D.langs.length);
+  bind();
+  renderExamples();
+  renderTable();
+  renderOps();
+  run();
+}
+if (typeof document !== "undefined") boot();
+/* 供 Node 测试（tests/web_parity.mjs）导出；浏览器中无 module，不受影响 */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { encode, decode, seal, unseal, looksLikeFafa, detectLang, looksLikeV2, translateText, D };
+}
+</script>
+</body>
+</html>

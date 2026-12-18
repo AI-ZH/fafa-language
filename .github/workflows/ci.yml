@@ -21,6 +21,10 @@ jobs:
         run: pip install -e ".[dev]"
       - name: Test
         run: pytest
+      - name: Web build in sync
+        run: |
+          python scripts/build_web.py
+          git diff --exit-code docs/index.html
       - name: CLI smoke
         run: |
           fafa --version

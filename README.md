@@ -5,6 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue)
 ![Deps](https://img.shields.io/badge/core%20deps-stdlib%20only-lightgrey)
 ![Spec](https://img.shields.io/badge/FaFa%20spec-v2.0-ff69b4)
+[![Web](https://img.shields.io/badge/Web-在线网页版-2f6b5e)](https://ai-zh.github.io/fafa/)
 
 > English summary → [README_EN.md](README_EN.md)
 
@@ -13,6 +14,24 @@
 **FaFa（发发）是一种发明给 AI 大语言模型的极简语义语言：模型零样本一看就懂，人类一眼看不懂，极致简短。** 本仓库同时提供把全球主流语言 ⇄ FaFa 互转的命令行工具 `fafa`。
 
 > **v2.0 已发布**：新增「玄书」表层（人类更难一眼看懂）+ 默认转换引擎改为**确定性离线词典引擎，不依赖任何 AI 模型**。见下方 [v2.0 新变化](#v20-新变化玄书表层--不依赖-ai-模型的翻译引擎)。
+>
+> **网页版**：不需要安装，浏览器打开即用 —— **https://ai-zh.github.io/fafa/**（静态单页，纯本地 JS 引擎，同样不联网、不调用 AI 模型）。
+
+---
+
+## 网页版（同步提供）
+
+**在线地址：https://ai-zh.github.io/fafa/** · 源码单文件：[`docs/index.html`](docs/index.html)（自包含，无外部依赖，也可直接双击本地打开）
+
+- 与命令行**同一套数据**：`docs/index.html` 由 `scripts/build_web.py` 从 `fafa/` 的 Python 源自动生成（样例短语表、149 概念词典、玄书表全部内嵌），测试逐条校验 JS 与 Python 输出一致（764 项对齐用例）。
+- 功能：自动判断方向的双向翻译（人类语言 ⇄ FaFa）、语言选择（auto / 9 语种 / 样例语种）、**v1 标准 / v2 玄书输出切换**、玄书自动反封印译码、多行输入、复制结果、28 条样例对照表（点击可填入）、v1→v2 玄符对照。
+- 隐私：全部换算在浏览器本地完成，页面不发起任何网络请求、不加载外部脚本或字体。
+- 修改词典或玄书表后重新生成：`python scripts/build_web.py`（CI 会校验 `docs/index.html` 与源同步）。
+
+```bash
+# 本地预览网页版
+python -m http.server -d docs 8000    # 然后打开 http://localhost:8000/
+```
 
 ---
 
@@ -193,6 +212,8 @@ pip install -e ".[dev]"
 ## 用法：全球主流语言 ⇄ FaFa
 
 > 以下 `encode / decode / auto / repl` 默认走**规则引擎**（离线、不依赖模型）；要交回大模型只需加 `--engine llm`（并配置下方「配置模型」）。
+>
+> 不想装命令行？直接用网页版：**https://ai-zh.github.io/fafa/**（功能与规则引擎一致）。
 
 ### 1）任意语言 → FaFa
 
@@ -319,8 +340,11 @@ fafa/
 ├── README.md / README_EN.md   # 项目说明（中 / 英）
 ├── SPEC.md                    # FaFa 语言规范 v2.0（含 v2 玄书章节 · 权威）
 ├── docs/
+│   ├── index.html             # 网页版单文件（GitHub Pages 入口，自动生成勿手改）
 │   ├── DESIGN.md              # 设计哲学：为什么 LLM 一看就懂、人类一眼看不懂、方案取舍
 │   └── ZERO_SHOT.md           # 零样本可读性自测协议与打分模板
+├── web/
+│   └── template.html          # 网页版模板（数据占位，由 scripts/build_web.py 注入）
 ├── fafa/                      # Python 包（核心零依赖）
 │   ├── spec.py                # 26 个算符（v1 + v2 玄符）、语言表、离线校验器 check / cheatsheet
 │   ├── xuan.py                # v2「玄书」表层：玄字表/玄符表/玄象表 + seal / unseal
@@ -334,8 +358,10 @@ fafa/
 ├── examples/
 │   ├── samples.json           # 28 条 × 11 语种完整对照
 │   └── samples.md             # 可读版表格
-├── scripts/export_examples.py # 从 samples.py 导出 examples/
-├── tests/                     # 123 项 pytest（离线为主，模型通路用本地 mock 端点）
+├── scripts/
+│   ├── export_examples.py     # 从 samples.py 导出 examples/
+│   └── build_web.py           # 从 fafa/ 源构建网页版 docs/index.html
+├── tests/                     # 126 项 pytest（离线为主；含 JS/Python 引擎一致性测试）
 └── .github/workflows/ci.yml
 ```
 
@@ -350,8 +376,9 @@ fafa/
 
 ```bash
 pip install -e ".[dev]"
-pytest                      # 123 项测试，不联网（模型通路用本地 mock 端点）
+pytest                      # 126 项测试，不联网（模型通路用本地 mock 端点）
 python scripts/export_examples.py
+python scripts/build_web.py # 重新生成网页版 docs/index.html
 ```
 
 ## 局限与诚实声明
