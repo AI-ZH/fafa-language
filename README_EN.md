@@ -1,6 +1,6 @@
 # FaFa · A Native Language for Large Language Models
 
-[![CI](https://github.com/AI-ZH/fafa/actions/workflows/ci.yml/badge.svg)](https://github.com/AI-ZH/fafa/actions/workflows/ci.yml)
+[![CI](https://github.com/AI-ZH/fafa-language/actions/workflows/ci.yml/badge.svg)](https://github.com/AI-ZH/fafa-language/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue)
 ![Deps](https://img.shields.io/badge/core%20deps-stdlib%20only-lightgrey)
@@ -13,13 +13,13 @@
 
 > **v2.0 is out**: a harder-to-read **"Xuan-Shu" (sealed) surface** + the default translator is now a **deterministic offline rule engine that needs no AI model at all**.
 >
-> **Web version**: open [https://ai-zh.github.io/fafa/](https://ai-zh.github.io/fafa/) in a browser — a single static page with the same pure-JS engine (no network, no model, no install). Source: [`docs/index.html`](docs/index.html), generated from the Python sources by `scripts/build_web.py`.
+> **Web version**: open [https://ai-zh.github.io/fafa-language/](https://ai-zh.github.io/fafa-language/) in a browser — a single static page with the same pure-JS engine (no network, no model, no install). Source: [`docs/index.html`](docs/index.html), generated from the Python sources by `scripts/build_web.py`.
 
 ---
 
 ## Web version
 
-**Online**: [https://ai-zh.github.io/fafa/](https://ai-zh.github.io/fafa/) — self-contained single file, works offline when opened locally.
+**Online**: [https://ai-zh.github.io/fafa-language/](https://ai-zh.github.io/fafa-language/) — self-contained single file, works offline when opened locally.
 
 - Same data as the CLI: phrasebook, 149-concept lexicon and the Xuan-Shu tables are injected at build time; a test suite checks JS vs Python output on 764 cases.
 - Features: auto-direction translation (human ⇄ FaFa), language picker, **v1 standard / v2 Xuan-Shu output switch**, auto-unseal on decode, multi-line input, copy button, clickable 28-sample table, v1→v2 operator map.
@@ -139,9 +139,9 @@ See [docs/ZERO_SHOT.md](docs/ZERO_SHOT.md) for the full protocol and scoring tem
 ## Install
 
 ```bash
-pip install git+https://github.com/AI-ZH/fafa.git
+pip install git+https://github.com/AI-ZH/fafa-language.git
 # or
-git clone https://github.com/AI-ZH/fafa.git && cd fafa && pip install -e ".[dev]"
+git clone https://github.com/AI-ZH/fafa-language.git && cd fafa-language && pip install -e ".[dev]"
 ```
 
 Python ≥ 3.9, core has **zero third-party dependencies**.
@@ -226,7 +226,7 @@ Over the 28 official samples (punctuation and spaces excluded):
 ## Repository layout
 
 ```
-fafa/
+fafa-language/
 ├── README.md / README_EN.md
 ├── SPEC.md                     # normative language spec v1.0 (Chinese)
 ├── docs/DESIGN.md              # design rationale, trade-offs, limitations

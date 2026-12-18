@@ -23,8 +23,8 @@ dependencies = []
 dev = ["pytest>=7"]
 
 [project.urls]
-Homepage = "https://github.com/AI-ZH/fafa"
-Repository = "https://github.com/AI-ZH/fafa"
+Homepage = "https://github.com/AI-ZH/fafa-language"
+Repository = "https://github.com/AI-ZH/fafa-language"
 
 [project.scripts]
 fafa = "fafa.cli:main"
