@@ -4,9 +4,12 @@ from __future__ import annotations
 import re
 from typing import Optional, Tuple
 
-from . import prompts
+from . import prompts, rulemt, xuan
 from .llm import Config, LLMError, chat
-from .spec import OP_CHARS, check, language_name
+from .spec import ALL_OP_CHARS, OP_CHARS, SIGIL, SIGIL_V2, check, language_name
+
+#: 引擎选择：rule = 确定性离线词典引擎（默认，不依赖任何 AI 模型）；llm = 调用大模型
+ENGINES = ("rule", "llm")
 
 
 def _clean_fafa(out: str) -> str:
@@ -30,11 +33,18 @@ def _clean_fafa(out: str) -> str:
     return s
 
 
-def encode(text: str, cfg: Config, temperature: Optional[float] = None) -> str:
-    """任意人类语言文本 → FaFa。"""
+def encode(text: str, cfg: Optional[Config] = None, temperature: Optional[float] = None,
+           engine: str = "rule", lang: str = "auto") -> str:
+    """任意人类语言文本 → FaFa。
+
+    engine="rule"（默认）：确定性离线规则引擎，不调用任何模型；
+    engine="llm"：交给大模型（需要 API Key / 本地 Ollama）。
+    """
     src = (text or "").strip()
     if not src:
         raise ValueError("待转写文本为空")
+    if engine == "rule":
+        return rulemt.encode(src, lang=lang)
     messages = [
         {"role": "system", "content": prompts.ENCODE_SYSTEM},
         {"role": "user", "content": src},
@@ -42,11 +52,20 @@ def encode(text: str, cfg: Config, temperature: Optional[float] = None) -> str:
     return _clean_fafa(chat(messages, cfg, temperature=temperature))
 
 
-def decode(fafa_text: str, cfg: Config, target: str = "zh", temperature: Optional[float] = None) -> str:
-    """FaFa → 指定目标语言（默认简体中文）。带规范提示的稳健译码。"""
+def decode(fafa_text: str, cfg: Optional[Config] = None, target: str = "zh",
+           temperature: Optional[float] = None, engine: str = "rule") -> str:
+    """FaFa → 指定目标语言（默认简体中文）。带规范提示的稳健译码。
+
+    engine="rule"（默认）：确定性离线规则引擎（自动识别 v1 / v2 玄书表层）；
+    engine="llm"：交给大模型。
+    """
     src = (fafa_text or "").strip()
     if not src:
         raise ValueError("待译码的 FaFa 文本为空")
+    if engine == "rule":
+        return rulemt.decode(src, lang=target)
+    if xuan.looks_like_v2(src):
+        src = xuan.unseal(src)
     messages = [
         {"role": "system", "content": prompts.decode_system(target)},
         {"role": "user", "content": src},
@@ -74,14 +93,17 @@ def looks_like_fafa(text: str) -> bool:
     s = (text or "").strip()
     if not s:
         return False
-    has_op = any(ch in OP_CHARS for ch in s)
+    if s[0] in (SIGIL, SIGIL_V2):
+        return True
+    has_op = any(ch in ALL_OP_CHARS for ch in s)
     res = check(s)
     has_picto = res.counts.get("emoji", 0) > 0
-    # 含算符基本可以判定；纯 emoji 也算；否则不是
+    # 含算符（v1 或 v2 玄符）基本可以判定；纯 emoji 也算；否则不是
     return res.ok and (has_op or has_picto)
 
 
-def auto(text: str, cfg: Config, target: str = "zh", temperature: Optional[float] = None) -> Tuple[str, str]:
+def auto(text: str, cfg: Optional[Config] = None, target: str = "zh",
+         temperature: Optional[float] = None, engine: str = "rule") -> Tuple[str, str]:
     """自动判断方向：像 FaFa → 译码；否则 → 转写为 FaFa。
 
     返回 (direction, output)，direction ∈ {"decode", "encode"}。
@@ -90,5 +112,5 @@ def auto(text: str, cfg: Config, target: str = "zh", temperature: Optional[float
     if not s:
         raise ValueError("文本为空")
     if looks_like_fafa(s):
-        return "decode", decode(s, cfg, target=target, temperature=temperature)
-    return "encode", encode(s, cfg, temperature=temperature)
+        return "decode", decode(s, cfg, target=target, temperature=temperature, engine=engine)
+    return "encode", encode(s, cfg, temperature=temperature, engine=engine)

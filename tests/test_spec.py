@@ -96,4 +96,9 @@ def test_examples_json_in_sync():
         return  # 导出脚本尚未运行
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload["count"] == len(samples.SAMPLES)
-    assert payload["samples"] == samples.SAMPLES
+    # 导出时每条会附带 v2 玄书表层；与 samples.py 的原始字段对齐
+    stripped = [{k: v for k, v in s.items() if k != "v2"} for s in payload["samples"]]
+    assert stripped == samples.SAMPLES
+    # v2 字段与 seal(fafa) 一致
+    from fafa.xuan import seal
+    assert all(s["v2"] == seal(s["fafa"]) for s in payload["samples"])

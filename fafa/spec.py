@@ -1,4 +1,4 @@
-"""FaFa v1.0 语言核心定义：算符表、语言表、离线校验器。
+"""FaFa 语言核心定义：算符表、语言表、离线校验器（v1.0 标准形式 + v2.0 玄书表层）。
 
 仅使用 Python 标准库。规范全文见仓库根目录 SPEC.md。
 """
@@ -8,8 +8,13 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-SPEC_VERSION = "1.0"
-SIGIL = "𝕱"  # FaFa 徽记，可置于全文开头，无语义
+SPEC_VERSION = "2.0"
+SIGIL = "𝕱"  # v1 徽记，可置于全文开头，无语义
+SIGIL_V2 = "⟁"  # v2「玄书」徽记
+
+from .xuan import SIGIL_V2 as _SIGIL_V2, V2_OP_CHARS, XUAN_OP_MAP  # noqa: E402
+
+SIGIL_V2 = _SIGIL_V2
 
 
 @dataclass(frozen=True)
@@ -52,18 +57,21 @@ OPERATORS: Tuple[Operator, ...] = (
 
 OPERATOR_SYMBOLS = frozenset(op.symbol for op in OPERATORS)
 
-#: 算符用到的单个字符（用于字符级分类与校验）
+#: v1 算符用到的单个字符（用于字符级分类与校验）
 OP_CHARS = frozenset("→←:∧∨¬?!∵∴↔=><∈@#~«»{}()|…↑↓;")
+
+#: v1 + v2 全部算符字符
+ALL_OP_CHARS = OP_CHARS | V2_OP_CHARS
 
 #: 按通用数学 / 货币 / 单位含义直接使用的附加符号
 EXTRA_SYMBOLS = frozenset("+−-×÷%°℃¥$€£≈±")
 
-#: 成对符号
-PAIRS = {"«": "»", "{": "}", "(": ")"}
+#: 成对符号（v1 与 v2）
+PAIRS = {"«": "»", "{": "}", "(": ")", "⟪": "⟫", "⟦": "⟧"}
 _CLOSERS = {v: k for k, v in PAIRS.items()}
 
 #: 允许的普通标点（无语义，等价于空格或停顿）
-PUNCT = frozenset("。，、；：！？.,:!?…—–·\"'“”‘’()[]【】《》")
+PUNCT = frozenset("。，、；：！？.,:!?…—–·\"'“”‘’()[]【】《》¿¡")
 
 
 # ---------------------------------------------------------------------------
@@ -139,9 +147,9 @@ def classify(cluster: str) -> str:
     ch = cluster[0]
     if cluster.isspace():
         return "space"
-    if ch == SIGIL:
+    if ch == SIGIL or ch == SIGIL_V2:
         return "sigil"
-    if ch in OP_CHARS:
+    if ch in ALL_OP_CHARS:
         return "op"
     if ch in EXTRA_SYMBOLS:
         return "extra"
@@ -169,6 +177,7 @@ class CheckResult:
     warnings: List[str] = field(default_factory=list)
     symbols: int = 0  # 不计空白与标点的符号数
     counts: Dict[str, int] = field(default_factory=dict)
+    is_v2: bool = False
 
 
 _CATEGORY_NAMES = {
@@ -184,8 +193,10 @@ def check(text: str) -> CheckResult:
     """
     res = CheckResult(ok=True)
     s = (text or "").strip()
-    if s.startswith(SIGIL):
-        s = s[len(SIGIL):].lstrip()
+    for sig in (SIGIL, SIGIL_V2):
+        if s.startswith(sig):
+            s = s[len(sig):].lstrip()
+            break
     if not s:
         res.ok = False
         res.errors.append("文本为空")
@@ -225,6 +236,7 @@ def check(text: str) -> CheckResult:
         res.errors.append("没有任何语义符号")
     if not (counts.get("op") or counts.get("emoji")):
         res.errors.append("缺少算符或象符：这段文本更像普通自然语言，不是 FaFa")
+    res.is_v2 = bool(any(ch in V2_OP_CHARS for ch in s))
     if unknown:
         uniq = "".join(dict.fromkeys(unknown))
         res.warnings.append(f"出现未识别的字符（可能不在 FaFa 字符集内）: {uniq}")
@@ -237,23 +249,47 @@ def describe_counts(counts: Dict[str, int]) -> str:
     return "，".join(parts) if parts else "无"
 
 
-def cheatsheet() -> str:
-    """生成一页纸速查表（fafa spec 的输出）。"""
+def _to_v2_symbol(sym: str) -> str:
+    if sym in XUAN_OP_MAP:
+        return XUAN_OP_MAP[sym]
+    return "".join(XUAN_OP_MAP.get(c, c) for c in sym)
+
+
+def cheatsheet(script: str = "v1") -> str:
+    """生成一页纸速查表（fafa spec 的输出）。script="v2" 输出玄书表层符号。"""
+    v2 = script == "v2"
+    sigil = SIGIL_V2 if v2 else SIGIL
     lines: List[str] = []
-    lines.append(f"FaFa v{SPEC_VERSION} 速查表 —「文言的字 · emoji 的象 · 逻辑的符」")
+    if v2:
+        lines.append(f"FaFa v{SPEC_VERSION}「玄书」速查表 — 同 v1 语义内核，换成冷僻表层")
+    else:
+        lines.append(f"FaFa v{SPEC_VERSION} 速查表 —「文言的字 · emoji 的象 · 逻辑的符」")
     lines.append("=" * 56)
-    lines.append("徽记: " + SIGIL + "（可置于全文开头，无语义）")
+    lines.append("徽记: " + sigil + "（可置于全文开头，无语义）")
     lines.append("骨架: [时地背景] 主体→动作→客体 [补足]   空格只作分隔，换行分句，句号可省")
     lines.append("")
     lines.append("【算符】")
     lines.append(f"{'符':<3}{'名':<5}义")
     for op in OPERATORS:
-        lines.append(f"{op.symbol:<3}{op.name:<5}{op.meaning}  例: {op.example}")
+        sym = _to_v2_symbol(op.symbol) if v2 else op.symbol
+        ex = _whole_seal(op.example) if v2 else op.example
+        lines.append(f"{sym:<3}{op.name:<5}{op.meaning}  例: {ex}")
     lines.append("")
     lines.append("【数理 / 单位】 " + " ".join(sorted(EXTRA_SYMBOLS)))
-    lines.append("【三书】 字=文言单字义符（一字一义） 象=emoji 象符 符=上表算符；数字用 0-9")
-    lines.append("【零冗余】 无冠词、无系词、无复数、无量词、无时态屈折、无敬语")
-    lines.append("【体貌】 已 将 正 曾 未    【情态】 能 可 必 该 须 愿 敢 别    【程度】 最 更 甚 太 仅 皆 亦")
-    lines.append("【时间】 今 明 昨 / 周5 / 下周1 / 12/25 / 3天前 / 2h后")
-    lines.append("【专名】 «OpenAI» «三体»；通用缩写 AI OK WiFi 可直接用")
+    if v2:
+        lines.append("【玄书】 字=冷僻玄字（朕/卬/爾/渠/悉/惟/曰/徂/堪/毋/冇…） 符=上表玄符；已去 emoji")
+        lines.append("【可逆】 unseal(seal(x)) ≡ x；多对一别名（如 你/汝→爾）回退到首个规范写法")
+        lines.append("【用法】 fafa seal / fafa unseal；encode/decode 自动识别两种表层")
+    else:
+        lines.append("【三书】 字=文言单字义符（一字一义） 象=emoji 象符 符=上表算符；数字用 0-9")
+        lines.append("【零冗余】 无冠词、无系词、无复数、无量词、无时态屈折、无敬语")
+        lines.append("【体貌】 已 将 正 曾 未    【情态】 能 可 必 该 须 愿 敢 别    【程度】 最 更 甚 太 仅 皆 亦")
+        lines.append("【时间】 今 明 昨 / 周5 / 下周1 / 12/25 / 3天前 / 2h后")
+        lines.append("【专名】 «OpenAI» «三体»；通用缩写 AI OK WiFi 可直接用")
+        lines.append("【玄书】 v2 表层：fafa spec --v2 / fafa seal / fafa unseal")
     return "\n".join(lines)
+
+
+def _whole_seal(text: str) -> str:
+    from .xuan import seal
+    return seal(text)

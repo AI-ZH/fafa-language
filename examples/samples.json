@@ -1,6 +1,6 @@
 {
   "name": "FaFa",
-  "spec_version": "1.0",
+  "spec_version": "2.0",
   "note": "同一句 FaFa 是语言无关的语义表示，可还原为任意语言；各语言译文为语义等价的自然表达。",
   "languages": [
     "zh",
@@ -30,7 +30,8 @@
       "ru": "Кот лежит на коврике.",
       "pt": "O gato está no tapete.",
       "it": "Il gatto è sul tappeto.",
-      "ar": "القطة على البساط."
+      "ar": "القطة على البساط.",
+      "v2": "貓@氈"
     },
     {
       "id": "love",
@@ -45,7 +46,8 @@
       "ru": "Я тебя люблю.",
       "pt": "Eu te amo.",
       "it": "Ti amo.",
-      "ar": "أحبك."
+      "ar": "أحبك.",
+      "v2": "卬↦慕↦爾"
     },
     {
       "id": "where",
@@ -58,7 +60,8 @@
       "de": "Wo bist du?",
       "es": "¿Dónde estás?",
       "ru": "Ты где?",
-      "ar": "أين أنت؟"
+      "ar": "أين أنت؟",
+      "v2": "爾@奚¿"
     },
     {
       "id": "dont-know",
@@ -71,7 +74,8 @@
       "de": "Ich weiß es nicht.",
       "es": "No lo sé.",
       "ru": "Я не знаю.",
-      "ar": "لا أعرف."
+      "ar": "لا أعرف.",
+      "v2": "卬¬悉"
     },
     {
       "id": "meeting",
@@ -83,7 +87,8 @@
       "fr": "Aujourd'hui à 15 h, nous discuterons de l'avancement du nouveau projet en salle de réunion.",
       "de": "Heute um 15 Uhr besprechen wir im Konferenzraum den Fortschritt des neuen Projekts.",
       "es": "Hoy a las 3 de la tarde discutiremos en la sala de reuniones el avance del nuevo proyecto.",
-      "ru": "Сегодня в 15:00 в переговорной обсудим ход нового проекта."
+      "ru": "Сегодня в 15:00 в переговорной обсудим ход нового проекта.",
+      "v2": "兹15@議廳 卬輩↦磋⟪新企劃⟫∷步伐"
     },
     {
       "id": "report",
@@ -95,7 +100,8 @@
       "fr": "Merci de m'envoyer le rapport avant vendredi.",
       "de": "Bitte senden Sie mir den Bericht bis Freitag.",
       "es": "Por favor, envíame el informe antes del viernes.",
-      "ru": "Пожалуйста, пришлите мне отчёт до пятницы."
+      "ru": "Пожалуйста, пришлите мне отчёт до пятницы.",
+      "v2": "週5前 懇↦頒⟪奏稟⟫↦卬"
     },
     {
       "id": "rain",
@@ -107,7 +113,8 @@
       "fr": "S'il pleut demain, je n'irai pas.",
       "de": "Wenn es morgen regnet, gehe ich nicht.",
       "es": "Si mañana llueve, no iré.",
-      "ru": "Если завтра будет дождь, я не пойду."
+      "ru": "Если завтра будет дождь, я не пойду.",
+      "v2": "若翌霪∴卬¬徂"
     },
     {
       "id": "cogito",
@@ -119,7 +126,8 @@
       "fr": "Je pense, donc je suis.",
       "de": "Ich denke, also bin ich.",
       "es": "Pienso, luego existo.",
-      "ru": "Мыслю, следовательно, существую."
+      "ru": "Мыслю, следовательно, существую.",
+      "v2": "卬惟∴卬處"
     },
     {
       "id": "knowledge-power",
@@ -131,7 +139,8 @@
       "fr": "Savoir, c'est pouvoir.",
       "de": "Wissen ist Macht.",
       "es": "Saber es poder.",
-      "ru": "Знание — сила."
+      "ru": "Знание — сила.",
+      "v2": "悉≡勁"
     },
     {
       "id": "ai-world",
@@ -143,7 +152,8 @@
       "fr": "L'IA est en train de changer le monde.",
       "de": "KI verändert die Welt.",
       "es": "La IA está cambiando el mundo.",
-      "ru": "ИИ меняет мир."
+      "ru": "ИИ меняет мир.",
+      "v2": "AI↦革↦寰"
     },
     {
       "id": "nearest-subway",
@@ -155,7 +165,8 @@
       "fr": "Où est la station de métro la plus proche ?",
       "de": "Wo ist die nächste U-Bahn-Station?",
       "es": "¿Dónde está la estación de metro más cercana?",
-      "ru": "Где ближайшая станция метро?"
+      "ru": "Где ближайшая станция метро?",
+      "v2": "極邇隧@奚¿"
     },
     {
       "id": "price",
@@ -167,7 +178,8 @@
       "fr": "Combien ça coûte ?",
       "de": "Was kostet das?",
       "es": "¿Cuánto cuesta esto?",
-      "ru": "Сколько это стоит?"
+      "ru": "Сколько это стоит?",
+      "v2": "斯∷値¿"
     },
     {
       "id": "he-said",
@@ -179,7 +191,8 @@
       "fr": "Il a dit : « Je reviendrai. »",
       "de": "Er sagte: „Ich komme zurück.“",
       "es": "Dijo: «Volveré».",
-      "ru": "Он сказал: «Я вернусь»."
+      "ru": "Он сказал: «Я вернусь».",
+      "v2": "渠↦曰∷⟪卬擬↦復⟫"
     },
     {
       "id": "postponed",
@@ -191,7 +204,8 @@
       "fr": "La réunion a été reportée à lundi prochain.",
       "de": "Das Treffen wurde auf nächsten Montag verschoben.",
       "es": "La reunión se ha aplazado al próximo lunes.",
-      "ru": "Встречу перенесли на следующий понедельник."
+      "ru": "Встречу перенесли на следующий понедельник.",
+      "v2": "會↦緩↦來週1"
     },
     {
       "id": "coffee",
@@ -203,7 +217,8 @@
       "fr": "Un café, s'il vous plaît.",
       "de": "Einen Kaffee, bitte.",
       "es": "Un café, por favor.",
-      "ru": "Один кофе, пожалуйста."
+      "ru": "Один кофе, пожалуйста.",
+      "v2": "懇#1啡"
     },
     {
       "id": "quick-fox",
@@ -215,7 +230,8 @@
       "fr": "Le rapide renard brun saute par-dessus le chien paresseux.",
       "de": "Der schnelle braune Fuchs springt über den faulen Hund.",
       "es": "El rápido zorro marrón salta sobre el perro perezoso.",
-      "ru": "Быстрая коричневая лиса прыгает через ленивую собаку."
+      "ru": "Быстрая коричневая лиса прыгает через ленивую собаку.",
+      "v2": "迅赭狐↦踊↦慵犬"
     },
     {
       "id": "early-bird",
@@ -227,7 +243,8 @@
       "fr": "Qui se lève tôt attrape le ver.",
       "de": "Der frühe Vogel fängt den Wurm.",
       "es": "El pájaro madrugador atrapa el gusano.",
-      "ru": "Ранняя птичка ловит червяка."
+      "ru": "Ранняя птичка ловит червяка.",
+      "v2": "夙禽↦獲蟲"
     },
     {
       "id": "no-pain",
@@ -239,7 +256,8 @@
       "fr": "On n'a rien sans rien.",
       "de": "Ohne Fleiß kein Preis.",
       "es": "Sin esfuerzo no hay recompensa.",
-      "ru": "Без труда не выловишь и рыбку из пруда."
+      "ru": "Без труда не выловишь и рыбку из пруда.",
+      "v2": "¬荼∴¬膺"
     },
     {
       "id": "practice",
@@ -251,7 +269,8 @@
       "fr": "C'est en forgeant qu'on devient forgeron.",
       "de": "Übung macht den Meister.",
       "es": "La práctica hace al maestro.",
-      "ru": "Повторение — мать учения."
+      "ru": "Повторение — мать учения.",
+      "v2": "諳↦產妙"
     },
     {
       "id": "said-easier",
@@ -263,7 +282,8 @@
       "fr": "Plus facile à dire qu'à faire.",
       "de": "Reden ist leichter als Tun.",
       "es": "Más fácil decirlo que hacerlo.",
-      "ru": "Легче сказать, чем сделать."
+      "ru": "Легче сказать, чем сделать.",
+      "v2": "曰∷簡;踐∷艱"
     },
     {
       "id": "golden-rule",
@@ -275,7 +295,8 @@
       "fr": "Ne fais pas à autrui ce que tu ne voudrais pas qu'on te fasse.",
       "de": "Was du nicht willst, dass man dir tu, das füg auch keinem andern zu.",
       "es": "No hagas a otros lo que no quieras para ti.",
-      "ru": "Не делай другим того, чего не хочешь себе."
+      "ru": "Не делай другим того, чего не хочешь себе.",
+      "v2": "躬¬冀∴毋↦貽↦黎"
     },
     {
       "id": "openai-model",
@@ -287,7 +308,8 @@
       "fr": "OpenAI a publié un nouveau modèle capable de comprendre 100 langues.",
       "de": "OpenAI hat ein neues Modell veröffentlicht, das 100 Sprachen versteht.",
       "es": "OpenAI lanzó un nuevo modelo capaz de entender 100 idiomas.",
-      "ru": "OpenAI выпустила новую модель, понимающую 100 языков."
+      "ru": "OpenAI выпустила новую модель, понимающую 100 языков.",
+      "v2": "⟪OpenAI⟫↦頒新範式(堪↦悟#100語)"
     },
     {
       "id": "lights-off",
@@ -299,7 +321,8 @@
       "fr": "Merci d'éteindre la lumière en partant.",
       "de": "Bitte schalten Sie das Licht aus, wenn Sie gehen.",
       "es": "Por favor, apaga la luz al salir.",
-      "ru": "Пожалуйста, выключай свет, когда уходишь."
+      "ru": "Пожалуйста, выключай свет, когда уходишь.",
+      "v2": "別辰↦懇↦閉燭"
     },
     {
       "id": "stock-down",
@@ -311,7 +334,8 @@
       "fr": "La Bourse a chuté de 3 % aujourd'hui.",
       "de": "Die Börse ist heute um 3 % gefallen.",
       "es": "Hoy la bolsa cayó un 3 %.",
-      "ru": "Сегодня рынок акций упал на 3 %."
+      "ru": "Сегодня рынок акций упал на 3 %.",
+      "v2": "兹 券肆⇣3%"
     },
     {
       "id": "battery-low",
@@ -323,7 +347,8 @@
       "fr": "Mon téléphone n'a presque plus de batterie.",
       "de": "Mein Handyakku ist fast leer.",
       "es": "Mi móvil se está quedando sin batería.",
-      "ru": "У меня телефон почти разряжен."
+      "ru": "У меня телефон почти разряжен.",
+      "v2": "卬∷掌匣電∼竭"
     },
     {
       "id": "call-back",
@@ -335,7 +360,8 @@
       "fr": "Rappelez-moi dans dix minutes, s'il vous plaît.",
       "de": "Bitte rufen Sie mich in zehn Minuten zurück.",
       "es": "Por favor, llámame en diez minutos.",
-      "ru": "Перезвоните мне через десять минут, пожалуйста."
+      "ru": "Перезвоните мне через десять минут, пожалуйста.",
+      "v2": "10min後 懇↦復電↦卬"
     },
     {
       "id": "long-time-no-see",
@@ -347,7 +373,8 @@
       "fr": "Ça fait longtemps !",
       "de": "Lange nicht gesehen!",
       "es": "¡Tanto tiempo sin verte!",
-      "ru": "Давно не виделись!"
+      "ru": "Давно не виделись!",
+      "v2": "悠¬睹¡"
     },
     {
       "id": "thanks",
@@ -359,7 +386,8 @@
       "fr": "Merci !",
       "de": "Danke!",
       "es": "¡Gracias!",
-      "ru": "Спасибо!"
+      "ru": "Спасибо!",
+      "v2": "酬爾¡"
     }
   ]
 }

@@ -11,6 +11,51 @@
 
 **FaFa (发发, "fah-fah") is an ultra-compact semantic language invented for LLMs: zero-shot readable by any large language model (no prompt, no grammar table, no examples needed), opaque at a glance to humans, and as short as possible.** This repo also ships `fafa`, a CLI that converts between FaFa and all major human languages in both directions.
 
+> **v2.0 is out**: a harder-to-read **"Xuan-Shu" (sealed) surface** + the default translator is now a **deterministic offline rule engine that needs no AI model at all**.
+
+---
+
+## What's new in v2.0
+
+### 1) Xuan-Shu (封印) surface — same semantics, obscure skin
+
+| v1 canonical | v2 sealed | Chinese |
+|---|---|---|
+| `🐱@垫` | `貓@氈` | 猫在垫子上。 |
+| `吾→爱→汝` | `卬↦慕↦爾` | 我爱你。 |
+| `吾¬知` | `卬¬悉` | 我不知道。 |
+| `知=力` | `悉≡勁` | 知识就是力量。 |
+| `若明雨∴吾¬往` | `若翌霪∴卬¬徂` | 如果明天下雨，我就不去了。 |
+| `今15@会议室 吾等→议«新项目»:进度` | `兹15@議廳 卬輩↦磋⟪新企劃⟫∷步伐` | 今天下午三点，我们在会议室讨论新项目的进度。 |
+
+- **Scarce characters**: 246 deterministic replacements (`我→朕`, `吾→卬`, `你/汝→爾`, `他/彼→渠`, `爱→慕`, `知→悉`, `能→堪`, `不→毋`, `没有→冇`, `手机→掌匣`, `会议室→議廳`, `项目→企劃` …), **all emoji removed** (`🐱→貓`, `💡→燭`, `🚇→隧`, `☕→啡`).
+- **Scarce operators** (19): `→↦ ←↤ :∷ ∧⊓ ∨⊔ ↔⇌ =≡ >≻ ~∼ «»⟪⟫ {}⟦⟧ |∣ ↑⇡ ↓⇣ ?¿ !¡` (`¬ ∵ ∴ ∈ @ # ; … ( )` unchanged). Sigil is `⟁`.
+- **Mechanically reversible**: `seal()` / `unseal()` are deterministic table lookups; `seal(unseal(seal(x))) == seal(x)`. Not encryption — just hard to read at a glance.
+
+```bash
+fafa seal "吾→爱→汝"               # 卬↦慕↦爾
+fafa unseal "卬↦慕↦爾"             # 吾→爱→汝
+fafa encode "猫在垫子上。" --script v2  # 貓@氈
+fafa decode "貓@氈" -l en           # The cat is on the mat.  (auto-unseals)
+fafa spec --v2                     # v2 cheat sheet
+```
+
+### 2) Deterministic offline engine (default, zero LLM)
+
+`--engine rule` is now the default for `encode / decode / auto / repl`: pure local phrasebook + lexicon, **no network, no API key, no model, fully reproducible**.
+
+- **Phrasebook**: the 28 official samples × 11 languages are auto-compiled into an exact bidirectional table (both v1 and v2 keys).
+- **Controlled lexicon**: 149 concepts (136 words + 13 operators) × 9 languages (zh en ja ko fr de es ru ar) with longest-match glossing; anything outside the lexicon is preserved verbatim as `«…»` (v2 `⟪…⟫`) — never guessed.
+- **LLM path kept**: add `--engine llm` (any OpenAI-compatible endpoint); `fafa probe` / `--bare` always use a model.
+
+```bash
+fafa encode "请帮我买一杯咖啡。"        # 请 助 吾 购 1 ☕
+fafa encode "I drink coffee" -l en    # 吾 饮 ☕
+fafa decode "吾 饮 ☕" -l en           # I drink coffee.
+```
+
+Honest note: the rule engine is lexicon-grade deterministic translation, not open-domain LLM translation. Its value is reproducibility, zero cost, offline operation and auditability.
+
 ---
 
 ## The idea in 30 seconds
@@ -89,6 +134,8 @@ git clone https://github.com/AI-ZH/fafa.git && cd fafa && pip install -e ".[dev]
 Python ≥ 3.9, core has **zero third-party dependencies**.
 
 ## Use: all major languages ⇄ FaFa
+
+> `encode / decode / auto / repl` default to the **rule engine** (offline, model-free). Add `--engine llm` (plus model config below) to hand a call to an LLM.
 
 ```bash
 # 1) any language → FaFa

@@ -29,7 +29,7 @@ def test_encode_builds_messages(monkeypatch):
         return "🐱@垫"
 
     monkeypatch.setattr(codec, "chat", fake_chat)
-    out = codec.encode("猫在垫子上。", CFG)
+    out = codec.encode("猫在垫子上。", CFG, engine="llm")
     assert out == "🐱@垫"
     assert seen["messages"][0]["role"] == "system"
     assert "FaFa 编译器" in seen["messages"][0]["content"]
@@ -49,7 +49,7 @@ def test_decode_respects_target(monkeypatch):
         return "The cat is on the mat."
 
     monkeypatch.setattr(codec, "chat", fake_chat)
-    out = codec.decode("🐱@垫", CFG, target="en")
+    out = codec.decode("🐱@垫", CFG, target="en", engine="llm")
     assert out == "The cat is on the mat."
     assert "English" in seen["messages"][0]["content"]
     assert seen["messages"][1]["content"] == "🐱@垫"
@@ -72,6 +72,8 @@ def test_probe_has_no_spec(monkeypatch):
 
 
 def test_looks_like_fafa():
+    assert codec.looks_like_fafa("貓@氈")
+    assert codec.looks_like_fafa("⟁卬↦慕↦爾")
     assert codec.looks_like_fafa("🐱@垫")
     assert codec.looks_like_fafa("吾→爱→汝")
     assert codec.looks_like_fafa("𝕱 会→延→下周1")
@@ -79,6 +81,16 @@ def test_looks_like_fafa():
     assert not codec.looks_like_fafa("Hello world")
     assert not codec.looks_like_fafa("")
     assert not codec.looks_like_fafa("こんにちは")
+    assert not codec.looks_like_fafa("我很熟悉这个地方")  # 含玄字「悉」但仍是普通自然语言
+
+
+def test_auto_direction_rule_offline():
+    d1, o1 = codec.auto("🐱@垫")
+    assert d1 == "decode" and "猫" in o1
+    d2, o2 = codec.auto("猫在垫子上。")
+    assert d2 == "encode" and o2 == "🐱@垫"
+    d3, o3 = codec.auto("貓@氈")
+    assert d3 == "decode" and "猫" in o3
 
 
 def test_auto_direction(monkeypatch):
@@ -93,7 +105,7 @@ def test_auto_direction(monkeypatch):
         return "probe"
 
     monkeypatch.setattr(codec, "chat", fake_chat)
-    d1, o1 = codec.auto("🐱@垫", CFG)
+    d1, o1 = codec.auto("🐱@垫", CFG, engine="llm")
     assert d1 == "decode" and o1 == "猫在垫子上。"
-    d2, o2 = codec.auto("猫在垫子上。", CFG)
+    d2, o2 = codec.auto("猫在垫子上。", CFG, engine="llm")
     assert d2 == "encode" and o2 == "🐱@垫"

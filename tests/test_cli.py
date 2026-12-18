@@ -60,7 +60,7 @@ def mock_llm(reply="🐱@垫"):
 # ---------------- 离线命令 ----------------
 def test_version_and_help():
     r = run_cli("--version")
-    assert r.returncode == 0 and "fafa 1.0.0" in r.stdout and "1.0" in r.stdout
+    assert r.returncode == 0 and "fafa 2.0.0" in r.stdout and "2.0" in r.stdout
     r = run_cli()
     assert r.returncode == 0 and "encode" in r.stdout and "decode" in r.stdout
 
@@ -88,7 +88,10 @@ def test_demo_offline():
 def test_spec_offline():
     r = run_cli("spec")
     assert r.returncode == 0
-    assert "→" in r.stdout and "施向" in r.stdout and "FaFa v1.0" in r.stdout
+    assert "→" in r.stdout and "施向" in r.stdout and "FaFa v2.0" in r.stdout
+
+    r = run_cli("spec", "--v2")
+    assert r.returncode == 0 and "↦" in r.stdout and "⟁" in r.stdout
 
 
 def test_check_offline():
@@ -107,7 +110,7 @@ def test_check_offline():
 
 
 def test_missing_key_gives_friendly_error():
-    r = run_cli("encode", "猫在垫子上。", "--base-url", "https://api.openai.com/v1")
+    r = run_cli("encode", "猫在垫子上。", "--engine", "llm", "--base-url", "https://api.openai.com/v1")
     assert r.returncode == 2
     assert "API Key" in r.stderr
 
@@ -115,7 +118,7 @@ def test_missing_key_gives_friendly_error():
 # ---------------- 联网命令（mock 端点） ----------------
 def test_encode_via_mock():
     with mock_llm("```\n🐱@垫\n```") as (url, state):
-        r = run_cli("encode", "猫在垫子上。", "--base-url", url, "--api-key", "k", "--model", "m")
+        r = run_cli("encode", "猫在垫子上。", "--engine", "llm", "--base-url", url, "--api-key", "k", "--model", "m")
         assert r.returncode == 0, r.stderr
         assert r.stdout.strip() == "🐱@垫"  # 代码围栏被清理
         req = state["requests"][0]["body"]
@@ -126,7 +129,7 @@ def test_encode_via_mock():
 
 def test_decode_via_mock_with_lang():
     with mock_llm("The cat is on the mat.") as (url, state):
-        r = run_cli("decode", "🐱@垫", "-l", "en", "--base-url", url, "--api-key", "k")
+        r = run_cli("decode", "🐱@垫", "-l", "en", "--engine", "llm", "--base-url", url, "--api-key", "k")
         assert r.returncode == 0, r.stderr
         assert r.stdout.strip() == "The cat is on the mat."
         sysmsg = state["requests"][0]["body"]["messages"][0]["content"]
@@ -141,7 +144,7 @@ def test_decode_bare_and_probe_strip_spec():
         assert len(msgs) == 1 and msgs[0]["role"] == "user"
         assert "三书" not in msgs[0]["content"] and "算符" not in msgs[0]["content"]
 
-        r = run_cli("decode", "🐱@垫", "--bare", "--base-url", url, "--api-key", "k")
+        r = run_cli("decode", "🐱@垫", "--bare", "--engine", "llm", "--base-url", url, "--api-key", "k")
         assert r.returncode == 0
         msgs2 = state["requests"][1]["body"]["messages"]
         assert len(msgs2) == 1
@@ -149,15 +152,69 @@ def test_decode_bare_and_probe_strip_spec():
 
 def test_auto_via_mock():
     with mock_llm("猫在垫子上。") as (url, state):
-        r = run_cli("auto", "🐱@垫", "--base-url", url, "--api-key", "k")
+        r = run_cli("auto", "🐱@垫", "--engine", "llm", "--base-url", url, "--api-key", "k")
         assert r.returncode == 0 and r.stdout.strip() == "猫在垫子上。"
     with mock_llm("🐱@垫") as (url, state):
-        r = run_cli("auto", "猫在垫子上。", "--base-url", url, "--api-key", "k")
+        r = run_cli("auto", "猫在垫子上。", "--engine", "llm", "--base-url", url, "--api-key", "k")
         assert r.returncode == 0 and r.stdout.strip() == "🐱@垫"
 
 
 def test_encode_reads_stdin():
     with mock_llm("🐱@垫") as (url, state):
-        r = run_cli("encode", "-", "--base-url", url, "--api-key", "k", stdin="猫在垫子上。\n")
+        r = run_cli("encode", "-", "--engine", "llm", "--base-url", url, "--api-key", "k", stdin="猫在垫子上。\n")
         assert r.returncode == 0 and r.stdout.strip() == "🐱@垫"
         assert state["requests"][0]["body"]["messages"][1]["content"] == "猫在垫子上。"
+
+# ---------------- v2：规则引擎离线端到端 ----------------
+def test_rule_engine_cli_no_key_needed():
+    r = run_cli("encode", "猫在垫子上。")
+    assert r.returncode == 0 and r.stdout.strip() == "🐱@垫"
+    r = run_cli("encode", "猫在垫子上。", "--script", "v2")
+    assert r.returncode == 0 and r.stdout.strip() == "貓@氈"
+    r = run_cli("decode", "貓@氈", "-l", "en")
+    assert r.returncode == 0 and r.stdout.strip() == "The cat is on the mat."
+    r = run_cli("decode", "🐱@垫", "-l", "zh")
+    assert r.returncode == 0 and "猫在垫子上" in r.stdout
+
+
+def test_rule_engine_langs_offline():
+    cases = [
+        ("zh", "我爱你。"), ("en", "I love you."), ("fr", "Je t'aime."),
+        ("de", "Ich liebe dich."), ("es", "Te amo."), ("ru", "Я тебя люблю."),
+        ("ar", "أحبك."), ("ja", "愛してる。"), ("ko", "사랑해."),
+    ]
+    for lang, text in cases:
+        r = run_cli("encode", text, "-l", lang)
+        assert r.returncode == 0, (lang, r.stderr)
+        assert r.stdout.strip() == "吾→爱→汝", (lang, r.stdout)
+        d = run_cli("decode", "吾→爱→汝", "-l", lang)
+        assert d.returncode == 0 and d.stdout.strip(), (lang, d.stderr)
+
+
+def test_rule_engine_auto_offline():
+    r = run_cli("auto", "🐱@垫", "-l", "en")
+    assert r.returncode == 0 and r.stdout.strip() == "The cat is on the mat."
+    r = run_cli("auto", "The cat is on the mat.")
+    assert r.returncode == 0 and r.stdout.strip() == "🐱@垫"
+    r = run_cli("auto", "今天天气很好。")
+    assert r.returncode == 0 and r.stdout.strip()  # 不崩溃，未知词以 «…» 保留
+
+
+def test_seal_unseal_cli():
+    r = run_cli("seal", "吾→爱→汝")
+    assert r.returncode == 0 and r.stdout.strip() == "卬↦慕↦爾"
+    r = run_cli("seal", "吾→爱→汝", "--sigil")
+    assert r.returncode == 0 and r.stdout.strip() == "⟁卬↦慕↦爾"
+    r = run_cli("unseal", "卬↦慕↦爾")
+    assert r.returncode == 0 and r.stdout.strip() == "吾→爱→汝"
+    # check 接受 v2
+    r = run_cli("check", "⟁卬↦慕↦爾")
+    assert r.returncode == 0 and "合法 FaFa" in r.stdout
+
+
+def test_decode_mixed_v1_v2_offline():
+    fa = "今15@会议室 吾等→议«新项目»:进度"
+    v2 = run_cli("seal", fa).stdout.strip()
+    assert "⟪新企劃⟫" in v2
+    r = run_cli("decode", v2, "-l", "zh")
+    assert r.returncode == 0 and "新项目" in r.stdout and "会议室" in r.stdout

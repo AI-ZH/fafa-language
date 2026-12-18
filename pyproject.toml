@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fafa-lang"
-version = "1.0.0"
+version = "2.0.0"
 description = "FaFa（发发）— 一种写给大语言模型的极简语义语言：模型零样本一看就懂、人类一眼难懂、极致简短；附全球主流语言双向转换工具。"
 readme = "README.md"
 requires-python = ">=3.9"

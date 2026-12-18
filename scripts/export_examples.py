@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from fafa.samples import EXTRA_LANGS, SAMPLES  # noqa: E402
 from fafa.spec import SPEC_VERSION  # noqa: E402
+from fafa.xuan import seal  # noqa: E402
 
 
 def main() -> None:
@@ -23,7 +24,7 @@ def main() -> None:
         "note": "同一句 FaFa 是语言无关的语义表示，可还原为任意语言；各语言译文为语义等价的自然表达。",
         "languages": ["zh", "en", *EXTRA_LANGS],
         "count": len(SAMPLES),
-        "samples": SAMPLES,
+        "samples": [{**s, "v2": seal(s["fafa"])} for s in SAMPLES],
     }
     (out / "samples.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -34,11 +35,11 @@ def main() -> None:
         "",
         "> 同一句 FaFa 是语言无关的语义表示，可还原为任意语言。完整 11 语种对照见 `samples.json`。",
         "",
-        "| # | FaFa | 中文 | English |",
-        "|---|---|---|---|",
+        "| # | FaFa | FaFa·玄书 v2 | 中文 | English |",
+        "|---|---|---|---|---|",
     ]
     for i, s in enumerate(SAMPLES, 1):
-        cells = [f"{i}", f"`{s['fafa']}`", s["zh"], s["en"].replace("|", "\\|")]
+        cells = [f"{i}", f"`{s['fafa']}`", f"`{seal(s['fafa'])}`", s["zh"], s["en"].replace("|", "\\|")]
         lines.append("| " + " | ".join(cells) + " |")
     (out / "samples.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"exported {len(SAMPLES)} samples → {out}")
