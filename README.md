@@ -15,13 +15,13 @@
 
 > **v2.0 已发布**：新增「玄书」表层（人类更难一眼看懂）+ 默认转换引擎改为**确定性离线词典引擎，不依赖任何 AI 模型**。见下方 [v2.0 新变化](#v20-新变化玄书表层--不依赖-ai-模型的翻译引擎)。
 >
-> **网页版**：不需要安装，浏览器打开即用 —— **https://ai-zh.github.io/fafa/**（静态单页，纯本地 JS 引擎，同样不联网、不调用 AI 模型）。
+> **网页版**：不需要安装，浏览器打开即用 —— [https://ai-zh.github.io/fafa/](https://ai-zh.github.io/fafa/) （静态单页，纯本地 JS 引擎，同样不联网、不调用 AI 模型）。
 
 ---
 
 ## 网页版（同步提供）
 
-**在线地址：https://ai-zh.github.io/fafa/** · 源码单文件：[`docs/index.html`](docs/index.html)（自包含，无外部依赖，也可直接双击本地打开）
+**在线地址**：[https://ai-zh.github.io/fafa/](https://ai-zh.github.io/fafa/) · 源码单文件：[`docs/index.html`](docs/index.html)（自包含，无外部依赖，也可直接双击本地打开）
 
 - 与命令行**同一套数据**：`docs/index.html` 由 `scripts/build_web.py` 从 `fafa/` 的 Python 源自动生成（样例短语表、149 概念词典、玄书表全部内嵌），测试逐条校验 JS 与 Python 输出一致（764 项对齐用例）。
 - 功能：自动判断方向的双向翻译（人类语言 ⇄ FaFa）、语言选择（auto / 9 语种 / 样例语种）、**v1 标准 / v2 玄书输出切换**、玄书自动反封印译码、多行输入、复制结果、28 条样例对照表（点击可填入）、v1→v2 玄符对照。
@@ -213,7 +213,7 @@ pip install -e ".[dev]"
 
 > 以下 `encode / decode / auto / repl` 默认走**规则引擎**（离线、不依赖模型）；要交回大模型只需加 `--engine llm`（并配置下方「配置模型」）。
 >
-> 不想装命令行？直接用网页版：**https://ai-zh.github.io/fafa/**（功能与规则引擎一致）。
+> 不想装命令行？直接用网页版：[https://ai-zh.github.io/fafa/](https://ai-zh.github.io/fafa/) （功能与规则引擎一致）。
 
 ### 1）任意语言 → FaFa
 
